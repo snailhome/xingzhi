@@ -302,11 +302,20 @@ export class XingzhiView extends ItemView {
     else this.renderDone(p);
   }
 
+  // 待办/日历列表排序：未完成在前、完成在后（renderTaskList 已分组），
+  // 组内按提醒时间升序（早→晚），无 ⏰ 的全天任务沉底，同键再按日记原始行序稳定排列
+  private static byTimeThenLine(a: Task, b: Task): number {
+    if (a.time && b.time) { if (a.time !== b.time) return a.time < b.time ? -1 : 1; }
+    else if (a.time && !b.time) return -1;
+    else if (!a.time && b.time) return 1;
+    return a.lineNo - b.lineNo;
+  }
+
   // —— 任务列表公共渲染 ——
   private renderTaskList(host: HTMLElement, tasks: Task[], emptyText: string, doneText?: string) {
     if (!tasks.length) { host.createDiv({ cls: "zb-empty", text: emptyText }); return; }
-    const open = tasks.filter((t) => !t.checked);
-    const done = tasks.filter((t) => t.checked);
+    const open = tasks.filter((t) => !t.checked).sort(XingzhiView.byTimeThenLine);
+    const done = tasks.filter((t) => t.checked).sort(XingzhiView.byTimeThenLine);
     if (doneText && !open.length) host.createDiv({ cls: "zb-done-note", text: doneText });
     for (const t of [...open, ...done]) this.renderTaskRow(host, t);
   }
@@ -615,10 +624,6 @@ export class XingzhiView extends ItemView {
     const ico = bar.createDiv({ cls: "zb-tip-ico" });
     setIcon(ico, "bulb");
     bar.createDiv({ cls: "zb-tip-text", text: TIPS[idx] });
-    const refresh = bar.createDiv({ cls: "zb-tip-btn" });
-    setIcon(refresh, "refresh");
-    refresh.setAttr("title", "换一条");
-    this.bindTap(refresh, () => { this.showTip(); });
     const close = bar.createDiv({ cls: "zb-tip-btn" });
     setIcon(close, "x");
     close.setAttr("title", "关闭本次提示");
