@@ -88,12 +88,30 @@ function protectFields(text) {
 function restoreFields(text, saved) {
   return text.replace(/\uE000(\d+)\uE001/g, (_m, i) => " " + saved[+i] + " ");
 }
+var EN_MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+var EN_WEEKDAYS = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+var EN_NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+var EN_PERIODS = { morning: "\u4E0A\u5348", noon: "\u4E2D\u5348", afternoon: "\u4E0B\u5348", evening: "\u665A\u4E0A", night: "\u665A\u4E0A" };
+function enNum(s) {
+  if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+  return EN_NUMS[s.toLowerCase()] ?? null;
+}
+function yearSmart(now, mo, d) {
+  const DAY = 864e5;
+  let cand = new Date(now.getFullYear(), mo, d);
+  if (cand.getTime() - now.getTime() > 182 * DAY) cand = new Date(now.getFullYear() - 1, mo, d);
+  else if (startOfDay(now).getTime() - cand.getTime() > 182 * DAY) cand = new Date(now.getFullYear() + 1, mo, d);
+  return cand;
+}
 var PERIOD = "(\u51CC\u6668|\u6E05\u6668|\u65E9\u4E0A|\u4E0A\u5348|\u4E2D\u5348|\u6B63\u5348|\u4E0B\u5348|\u508D\u665A|\u665A\u4E0A|\u665A\u95F4)?";
 var NUM3 = "([0-9]{1,2}|[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u4E24\u534A]{1,3})";
 var MIN_PART = "(?:\\s*(\u534A|\u4E00\u523B|\u4E24\u523B|\u4E09\u523B|[0-9\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341]{1,3})\u5206?)?(?:\u949F)?";
+var TAGW = "[\\u4e00-\\u9fa5A-Za-z0-9][\\u4e00-\\u9fa5A-Za-z0-9-]*";
+var TAGS = "(" + TAGW + "(?:\\s*[\u3001,\uFF0C\u548C]\\s*" + TAGW + ")*)";
 function parseNatural(input, now = /* @__PURE__ */ new Date()) {
   const matched = [];
   const warnings = [];
+  const extras = [];
   const prot = protectFields(input.trim());
   let text = prot.text;
   let date = null;
@@ -108,33 +126,61 @@ function parseNatural(input, now = /* @__PURE__ */ new Date()) {
     }
     return false;
   };
+  const applyPeriod = (h, p) => {
+    if (p === "\u4E2D\u5348" || p === "\u6B63\u5348") return h < 11 ? 12 : h;
+    if (p === "\u4E0B\u5348" || p === "\u508D\u665A" || p === "\u665A\u4E0A" || p === "\u665A\u95F4") return h < 12 ? h + 12 : h;
+    return h;
+  };
+  const applyOffset = (n, unit) => {
+    const lu = unit.toLowerCase();
+    const u = lu.includes("\u5C0F\u65F6") || /^h/.test(lu) ? "h" : lu.includes("\u5929") || /^d/.test(lu) ? "d" : "m";
+    if (u === "d") {
+      date = addDays(startOfDay(now), Math.round(n));
+      time = { h: now.getHours(), m: now.getMinutes() };
+      return;
+    }
+    const base = new Date(now);
+    base.setMinutes(base.getMinutes() + (u === "h" ? Math.round(n * 60) : Math.round(n)));
+    date = base;
+    time = { h: base.getHours(), m: base.getMinutes() };
+  };
   take(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/, (m) => {
     date = new Date(+m[1], +m[2] - 1, +m[3]);
+  });
+  take(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i, (m) => {
+    const mo = EN_MONTHS[m[1].toLowerCase()];
+    if (mo === void 0 || +m[2] < 1 || +m[2] > 31) return false;
+    date = yearSmart(now, mo, +m[2]);
+  });
+  take(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i, (m) => {
+    const mo = EN_MONTHS[m[2].toLowerCase()];
+    if (mo === void 0 || +m[1] < 1 || +m[1] > 31) return false;
+    date = yearSmart(now, mo, +m[1]);
   });
   take(/(\d{1,2})月(\d{1,2})[日号]/, (m) => {
     const mo = +m[1] - 1, d = +m[2];
     if (mo > 11 || d > 31) return false;
-    let cand = new Date(now.getFullYear(), mo, d);
-    const DAY = 864e5;
-    if (cand.getTime() - now.getTime() > 182 * DAY) cand = new Date(now.getFullYear() - 1, mo, d);
-    else if (startOfDay(now).getTime() - cand.getTime() > 182 * DAY) cand = new Date(now.getFullYear() + 1, mo, d);
-    date = cand;
+    date = yearSmart(now, mo, d);
   });
   take(/(半|[0-9一二三四五六七八九十两]+)\s*(?:个)?(小时|分钟|天)(?:之)?后/, (m) => {
     const n = cn2num(m[1]);
     if (n === null) return false;
-    const base = new Date(now.getTime());
-    if (m[2] === "\u5C0F\u65F6") {
-      base.setMinutes(base.getMinutes() + Math.round(n * 60));
-    } else if (m[2] === "\u5206\u949F") {
-      base.setMinutes(base.getMinutes() + Math.round(n));
-    } else {
-      date = addDays(startOfDay(base), Math.round(n));
-      time = { h: base.getHours(), m: base.getMinutes() };
-      return;
-    }
-    date = base;
-    time = { h: base.getHours(), m: base.getMinutes() };
+    applyOffset(n, m[2]);
+  });
+  take(/\bin\s+(half an?\s+|an?\s+|a\s+)?([0-9.]+|[a-z]+)?\s*(minutes?|mins?|hours?|hrs?|days?)\b/i, (m) => {
+    const head = (m[2] || "").trim();
+    const hasHalf = /^half\b/i.test(m[0]);
+    let n;
+    if (head) n = enNum(head);
+    else n = hasHalf ? 0.5 : 1;
+    if (n === null) return false;
+    applyOffset(n, m[3]);
+  });
+  take(/\b([0-9.]+|one|two|three|four|five|six|seven|eight|nine|ten|half an?)\s*(minutes?|mins?|hours?|hrs?|days?)\s+(?:later|from now|hence)\b/i, (m) => {
+    const q = m[1].toLowerCase();
+    const n = q === "half an" ? 0.5 : enNum(q);
+    if (n === null) return false;
+    applyOffset(n, m[2]);
   });
   take(/(下下|下|这|本|上)?(?:周|星期|礼拜)(天|日|[0-7一二三四五六日天])/, (m) => {
     const wmap = { \u5929: 0, \u65E5: 0, "0": 0, "7": 0, \u4E00: 1, \u4E8C: 2, \u4E09: 3, \u56DB: 4, \u4E94: 5, \u516D: 6 };
@@ -152,13 +198,38 @@ function parseNatural(input, now = /* @__PURE__ */ new Date()) {
     else if (m[1] === "\u4E0A") offset -= 7;
     date = addDays(monday, offset);
   });
+  take(/\b(next|last|this|on|coming)?\s*(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues|tue|weds|wed|thurs|thur|thu|fri|sat|sun)\b/i, (m) => {
+    const w = EN_WEEKDAYS[m[2].toLowerCase().slice(0, 3)];
+    if (w === void 0) return false;
+    if (m[2].length <= 3 && !m[1]) return false;
+    const d0 = now.getDay();
+    const monday = addDays(startOfDay(now), -(d0 === 0 ? 6 : d0 - 1));
+    let offset = w === 0 ? 6 : w - 1;
+    const q = (m[1] || "").toLowerCase();
+    if (q === "next" || q === "coming") offset += 7;
+    else if (q === "last") offset -= 7;
+    date = addDays(monday, offset);
+  });
   take(/(今天|今日|明天|明日|后天|大后天|昨天|昨日|前天)/, (m) => {
     const off = { \u4ECA\u5929: 0, \u4ECA\u65E5: 0, \u660E\u5929: 1, \u660E\u65E5: 1, \u540E\u5929: 2, \u5927\u540E\u5929: 3, \u6628\u5929: -1, \u6628\u65E5: -1, \u524D\u5929: -2 };
     date = addDays(startOfDay(now), off[m[1]] ?? 0);
   });
+  take(/\b(the day after tomorrow|day after tomorrow|tomorrow|today|yesterday|tonight)\b/i, (m) => {
+    const w = m[1].toLowerCase();
+    if (w === "tomorrow") date = addDays(startOfDay(now), 1);
+    else if (w === "yesterday") date = addDays(startOfDay(now), -1);
+    else if (w.includes("after tomorrow")) date = addDays(startOfDay(now), 2);
+    else if (w === "tonight") {
+      date = startOfDay(now);
+      periodHint = "\u665A\u4E0A";
+    } else date = startOfDay(now);
+  });
   take(/(今晚|今夜|明晚|明晚些)/, (m) => {
     if (!date) date = m[1].startsWith("\u4ECA") ? startOfDay(now) : addDays(startOfDay(now), 1);
     periodHint = "\u665A\u4E0A";
+  });
+  take(/\b(?:this|in\s+the)\s+(morning|afternoon|evening|night)\b/i, (m) => {
+    periodHint = EN_PERIODS[m[1].toLowerCase()] || periodHint;
   });
   take(new RegExp(PERIOD + "\\s*" + NUM3 + "\\s*[\u70B9\u65F6]" + MIN_PART), (m) => {
     let h = cn2num(m[2]);
@@ -172,20 +243,80 @@ function parseNatural(input, now = /* @__PURE__ */ new Date()) {
       if (mm === null || mm < 0 || mm >= 60) return false;
       mi = mm;
     }
-    const p = m[1] || periodHint;
-    if (p === "\u4E2D\u5348" || p === "\u6B63\u5348") {
-      if (h < 11) h = 12;
-    } else if (p === "\u4E0B\u5348" || p === "\u508D\u665A" || p === "\u665A\u4E0A" || p === "\u665A\u95F4") {
+    time = { h: applyPeriod(h, m[1] || periodHint), m: mi };
+  });
+  take(/\b(?:at\s+)?([01]?\d|2[0-3])(?::([0-5]\d))?\s*(a|p)\s*\.?\s*m\.?\b/i, (m) => {
+    let h = +m[1];
+    if (h > 23) return false;
+    const mi = m[2] ? +m[2] : 0;
+    if (m[3].toLowerCase() === "p") {
       if (h < 12) h += 12;
-    }
+    } else if (h === 12) h = 0;
     time = { h, m: mi };
+  });
+  take(/\bat\s+([01]?\d|2[0-3])(?::([0-5]\d))?\b(?![:.])/i, (m) => {
+    const h0 = +m[1];
+    if (h0 > 23) return false;
+    const mi = m[2] ? +m[2] : 0;
+    time = { h: applyPeriod(h0, periodHint), m: mi };
+  });
+  take(/\bnoon\b/i, () => {
+    time = { h: 12, m: 0 };
   });
   take(/(^|[^:\d])([01]?\d|2[0-3]):([0-5]\d)(?!\d)/, (m) => {
     time = { h: +m[2], m: +m[3] };
   });
   text = text.replace(/^\s*(?:请你?帮我|帮我|请?提醒我|记得|别忘了|切记|备忘(?:录)?|安排一下|计划一下|安排|计划|记得要|要|得|去|准备|着手)\s*/g, " ");
-  let title = restoreFields(text, prot.saved);
-  title = title.replace(/^[的在于，。、;；:：\s]+/g, "").replace(/[，。、;；\s]+$/g, "").replace(/[ \t]+/g, " ").trim();
+  text = text.replace(/^\s*(?:please\s+)?(?:remind me to|remind me|remember to|don't forget to|do not forget to|add(?: a)? task[:：]?|to-?do[:：]?|task[:：])\s+/gi, " ");
+  text = restoreFields(text, prot.saved);
+  take(new RegExp("(?:\u52A0|\u6253|\u8D34)?\u6807\u7B7E[\\s\u662F\u4E3A:\uFF1A\uFF0C,]+" + TAGS), (m) => {
+    for (const raw of m[1].split(/[、,，和\s]+/)) {
+      const w = raw.replace(/^#/, "");
+      if (w && !extras.includes("#" + w)) extras.push("#" + w);
+    }
+  });
+  take(new RegExp("(?:\u5206\u7C7B|\u5F52\u7C7B)[\u662F\u4E3A:\uFF1A\uFF0C,]+" + TAGS), (m) => {
+    for (const raw of m[1].split(/[、,，和\s]+/)) {
+      const w = raw.replace(/^#/, "");
+      if (w && !extras.includes("#" + w)) extras.push("#" + w);
+    }
+  });
+  take(/\b(?:tags?|labels?|categories|category)\s*[::]\s*([\w-]+(?:\s*[、,，,]\s*[\w-]+)*)/i, (m) => {
+    for (const raw of m[1].split(/[、,，\s]+/)) {
+      const w = raw.replace(/^#/, "");
+      if (w && !extras.includes("#" + w)) extras.push("#" + w);
+    }
+  });
+  take(/(?:时长|耗时|预计时长|预计)[\s是为:：]*([0-9.]+|[一二三四五六七八九十两半]+)\s*(个半小时|(?:个\s*)?(?:小时|分钟|分))(?:\s*([0-9一二三四五六七八九十半]+)\s*(?:分钟|分))?/, (m) => {
+    const n = cn2num(m[1]);
+    if (n === null) return false;
+    let total;
+    if (m[2] === "\u4E2A\u534A\u5C0F\u65F6") total = Math.round((n + 0.5) * 60);
+    else if (m[2].includes("\u5C0F\u65F6")) total = Math.round(n * 60);
+    else total = Math.round(n);
+    if (m[3]) {
+      const ex = cn2num(m[3]);
+      if (ex !== null) total += Math.round(ex);
+    }
+    if (total <= 0 || total > 24 * 60) return false;
+    extras.push("\u65F6\u957F:: " + (total % 60 === 0 ? total / 60 + "h" : total + "min"));
+  });
+  take(/\bfor\s+(half an|an|a|[0-9.]+)\s*(hours?|hrs?|minutes?|mins?)\b/i, (m) => {
+    const q = m[1].toLowerCase();
+    const n = q === "half an" ? 0.5 : q === "an" || q === "a" ? 1 : parseFloat(q);
+    if (!isFinite(n) || n <= 0) return false;
+    const total = Math.round(m[2][0].toLowerCase() === "h" ? n * 60 : n);
+    if (total <= 0 || total > 24 * 60) return false;
+    extras.push("\u65F6\u957F:: " + (total % 60 === 0 ? total / 60 + "h" : total + "min"));
+  });
+  take(/(高|中|低)\s*优先级/, (m) => {
+    if (!extras.includes("\u4F18\u5148\u7EA7:: " + m[1])) extras.push("\u4F18\u5148\u7EA7:: " + m[1]);
+  });
+  take(/优先级\s*[是为:：]\s*(高|中|低)/, (m) => {
+    if (!extras.includes("\u4F18\u5148\u7EA7:: " + m[1])) extras.push("\u4F18\u5148\u7EA7:: " + m[1]);
+  });
+  let title = text.replace(/^[的在于，。、;；:：\s]+/g, "").replace(/[，。、;；\s]+$/g, "").replace(/[ \t]+/g, " ").trim();
+  if (extras.length) title = (title + " " + extras.join(" ")).replace(/\s+/g, " ").trim();
   if (time && !date) date = startOfDay(now);
   const tt = time;
   if (date && tt) {
@@ -193,7 +324,7 @@ function parseNatural(input, now = /* @__PURE__ */ new Date()) {
     at.setHours(tt.h, tt.m, 0, 0);
     if (at.getTime() < now.getTime() - 60 * 1e3) warnings.push("\u8BE5\u65F6\u95F4\u5DF2\u8FC7\u53BB\uFF0C\u4ECD\u4F1A\u8BB0\u5F55\u4E3A\u4EFB\u52A1");
   }
-  if (!title && prot.saved.length === 0) warnings.push("\u672A\u8BC6\u522B\u51FA\u4EFB\u52A1\u5185\u5BB9");
+  if (!title && prot.saved.length === 0 && extras.length === 0) warnings.push("\u672A\u8BC6\u522B\u51FA\u4EFB\u52A1\u5185\u5BB9");
   return {
     date: date ? fmtDate(date) : null,
     time: tt ? pad2(tt.h) + ":" + pad2(tt.m) : null,

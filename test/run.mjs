@@ -90,5 +90,42 @@ check("括号属性参与求和", sum2.totalMinutes === 240, sum2); // 2h + 2h
 check("分桶-完成120", sum2.doneMinutes === 120, sum2.doneMinutes);
 check("分桶-未完成120", sum2.openMinutes === 120, sum2.openMinutes);
 
+// —— 英文自然语言 ——
+r = p("buy milk tomorrow 9am #life");
+check("EN tomorrow 9am", r.date === "2027-01-01" && r.time === "09:00" && r.title.includes("#life"), r);
+
+r = p("call John at 10:30am");
+check("EN at 10:30am", r.time === "10:30" && r.title.includes("John"), r);
+
+r = p("review docs next Friday");
+check("EN next Friday", r.date === "2027-01-08" && r.title === "review docs", r);
+
+r = p("pick up package in 2 hours");
+check("EN in 2 hours", r.date === "2026-12-31" && r.time === "16:05", r);
+
+r = p("start January 5 trip");
+check("EN January 5", r.date === "2027-01-05" && r.title === "start trip", r);
+
+r = p("remind me to submit report tomorrow");
+check("EN verb strip", r.date === "2027-01-01" && r.title === "submit report", r);
+
+// —— 中文自然标签/属性 ——
+r = p("开会 标签是工作、学习");
+check("CN 自然标签", r.title === "开会 #工作 #学习", r.title);
+
+r = p("买菜 分类::家务");
+check("CN 分类成标签", r.title === "买菜 #家务", r.title);
+
+r = p("写周报 时长1小时30分钟");
+check("CN 自然时长", r.title === "写周报 时长:: 90min", r.title);
+
+r = p("整理书架 预计一个半小时");
+check("CN 时长半", r.title.includes("时长:: 90min"), r.title);
+
+r = p("修水管 高优先级");
+check("CN 优先级", r.title === "修水管 优先级:: 高", r.title);
+
+r = p("fix login bug #dev tag: urgent");
+check("EN tag colon", r.title.includes("#dev") && r.title.includes("#urgent"), r.title);
 console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
 process.exit(fail ? 1 : 0);
