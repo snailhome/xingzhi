@@ -1,5 +1,7 @@
 # Xingzhi
 
+[简体中文](README.md) · **English**
+
 **Move and pause in time.**
 
 **Move in time, pause with measure.**

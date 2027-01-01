@@ -1,5 +1,7 @@
 # 行止 · Xingzhi
 
+**简体中文** · [English](README.en.md)
+
 **行止有度，动静不失其时。**  
 *Move and pause in time.*
 
