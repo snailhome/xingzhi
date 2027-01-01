@@ -25,17 +25,18 @@ const INNER: Record<string, string> = {
   "help-circle": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.3"/><path d="M12 17.5h.01"/>',
   "chevron-down": '<path d="m6 9 6 6 6-6"/>',
   // 品牌图标「艮 ☶」：上实爻、下两虚爻（山卦），与「时止则止」卦辞同源
-  "gen": '<path d="M3 6h18M3 12h6.5M14.5 12h6.5M3 18h6.5M14.5 18h6.5"/>',
+  // 三条爻线尽量撑满 24 框高（y=3/12/21），使标记视觉高度不低于标题字号
+  "gen": '<path d="M3 3h18M3 12h6.5M14.5 12h6.5M3 21h6.5M14.5 21h6.5" stroke-width="2.4"/>',
 };
 
 // Obsidian addIcon 版本（viewBox 0 0 100 100，实心矩形，ribbon 与视图页签用）：同为艮 ☶ 上实下两虚
 export const BRAND_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="currentColor">' +
-  '<rect x="14" y="22" width="72" height="12" rx="2"/>' +
-  '<rect x="14" y="44" width="29" height="12" rx="2"/>' +
-  '<rect x="57" y="44" width="29" height="12" rx="2"/>' +
-  '<rect x="14" y="66" width="29" height="12" rx="2"/>' +
-  '<rect x="57" y="66" width="29" height="12" rx="2"/>' +
+  '<rect x="12" y="16" width="76" height="14" rx="2"/>' +
+  '<rect x="12" y="43" width="31" height="14" rx="2"/>' +
+  '<rect x="57" y="43" width="31" height="14" rx="2"/>' +
+  '<rect x="12" y="70" width="31" height="14" rx="2"/>' +
+  '<rect x="57" y="70" width="31" height="14" rx="2"/>' +
   '</svg>';
 
 const SVG_NS = "http://www.w3.org/2000/svg";

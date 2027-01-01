@@ -73,10 +73,10 @@
 .zb-dot.is-done { background: var(--color-green, #16a34a); }
 .zb-cal-detail { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
 /* 统计 */
-.zb-tagbox { display: flex; flex-direction: column; gap: 5px; }
-.zb-tagstat { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.zb-tag-name { min-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zb-tag-num { min-width: 26px; text-align: right; color: var(--text-muted); }
+.zb-tagbox { display: flex; flex-wrap: wrap; gap: 8px; }
+.zb-tagstat { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; font-size: 12px; flex: 1 1 150px; max-width: 220px; min-width: 130px; padding: 6px 9px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 9px; }
+.zb-tag-name { grid-column: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.zb-tag-num { grid-column: 2; text-align: right; color: var(--text-muted); }
 .zb-tag-bar { flex: 1; height: 8px; background: var(--background-modifier-hover); border-radius: 999px; overflow: hidden; }
 .zb-tag-fill { height: 100%; background: var(--interactive-accent); border-radius: 999px; }
 .zb-stats-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
@@ -110,10 +110,10 @@
 .zb-cal-wn-hd { font-size: 10px; }
 
 /* 完成/未完成区分 */
-.zb-tag-bar { display: flex; }
+.zb-tag-bar { display: flex; grid-column: 1 / span 2; }
 .zb-tag-fill.is-open { background: var(--color-orange, #d97706); }
 .zb-tag-fill.is-done { background: var(--color-green, #16a34a); }
-.zb-tag-mini { display: flex; gap: 4px; font-size: 10px; min-width: 38px; justify-content: flex-end; }
+.zb-tag-mini { grid-column: 1 / span 2; display: flex; gap: 8px; font-size: 10px; justify-content: flex-start; }
 .zb-mini-open { color: var(--color-orange, #d97706); }
 .zb-mini-done { color: var(--color-green, #16a34a); }
 .zb-total-split { display: flex; gap: 12px; font-size: 12px; margin-bottom: 6px; }
@@ -253,7 +253,7 @@
 .zb-set-title { display: flex; align-items: flex-end; gap: 6px; }
 /* 品牌图标「艮 ☶」：标题行最前的强调色标记，尺寸随行字号缩放、垂直居中 */
 .zb-brand { display: inline-flex; align-items: center; flex: none; align-self: center; color: var(--interactive-accent); }
-.zb-brand .zb-i { width: 1.1em; height: 1.1em; }
+.zb-brand .zb-i { width: 1.4em; height: 1.4em; }
 
 /* —— 操作技巧提示浮条（v1.2.23）：贴面板底部，最多两行 —— */
 .zb-tip { position: absolute; left: 50px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
@@ -268,8 +268,8 @@
 .is-mobile .zb-tip { position: static; flex: none; }
 
 /* —— 面板左下角 "?" 技巧入口（v1.2.31）：点击弹技巧一览 —— */
-.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); color: var(--text-muted); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.zb-help:hover { color: var(--text-accent); border-color: var(--text-muted); }
+.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--interactive-accent); color: var(--interactive-accent); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.zb-help:hover { background: var(--interactive-accent); color: var(--text-on-accent); border-color: var(--interactive-accent); }
 .zb-help .zb-i { width: 15px; height: 15px; }
 /* 移动端：absolute 在滚动容器里会沉到内容末尾，改 flex 末项 + sticky bottom——滚动中常驻左下不消失 */
 .is-mobile .zb-help { position: sticky; bottom: 10px; align-self: flex-start; margin-top: auto; flex: none; }

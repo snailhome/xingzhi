@@ -19,6 +19,8 @@ export interface XingzhiSettings {
   viewTitle: string;          // 行止显示名称
   showWeekNumbers: boolean;   // 日历显示 ISO 周数
   showTips: boolean;          // 面板底部不定时显示操作技巧提示
+  openIn: "right" | "main";   // 停靠位置：右栏 / 主页签
+  openAsHome: boolean;        // 主页签时：作为首页打开并锁定页签
 }
 
 export const DEFAULT_SETTINGS: XingzhiSettings = {
@@ -34,6 +36,8 @@ export const DEFAULT_SETTINGS: XingzhiSettings = {
   viewTitle: PLUGIN_NAME,
   showWeekNumbers: true,
   showTips: true,
+  openIn: "right",
+  openAsHome: false,
 };
 
 interface HotkeyDef { mode?: string; key?: string; modifiers?: string[] }
@@ -79,6 +83,13 @@ export class XingzhiSettingTab extends PluginSettingTab {
     new Setting(host).setName("启动时打开行止")
       .addToggle((t) => t.setValue(this.plugin.settings.openOnStartup)
         .onChange(async (v) => { this.plugin.settings.openOnStartup = v; await this.plugin.persist(); }));
+    new Setting(host).setName("显示位置").setDesc("行止面板停靠位置：右栏侧边栏，或主编辑区的独立页签")
+      .addDropdown((d) => d.addOption("right", "右栏").addOption("main", "主页签")
+        .setValue(this.plugin.settings.openIn)
+        .onChange(async (v) => { this.plugin.settings.openIn = v as "right" | "main"; await this.plugin.persist(); this.plugin.relocateView(); }));
+    new Setting(host).setName("作为首页打开").setDesc("选择「主页签」时生效：启动 Obsidian 即自动打开行止，并把该页签锁定（固定在最前、不被关闭/顶替）")
+      .addToggle((t) => t.setValue(this.plugin.settings.openAsHome)
+        .onChange(async (v) => { this.plugin.settings.openAsHome = v; await this.plugin.persist(); this.plugin.applyHomePin(); }));
     new Setting(host).setName("日历显示周数").setDesc("月视图每行左侧显示 ISO 周数，周视图标题附带周数")
       .addToggle((t) => t.setValue(this.plugin.settings.showWeekNumbers)
         .onChange(async (v) => { this.plugin.settings.showWeekNumbers = v; await this.plugin.persist(); this.plugin.refreshViews(); }));

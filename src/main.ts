@@ -1,6 +1,6 @@
 // 行止插件入口
 
-import { addIcon, Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import { addIcon, Platform, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import { TaskIndex } from "./indexer";
 import { TaskWriter } from "./writer";
 import { ReminderService } from "./reminder";
@@ -23,7 +23,7 @@ export default class XingzhiPlugin extends Plugin {
   private fired: Record<string, number> = {};
 
   async onload() {
-    const data = ((await this.loadData()) || {}) as { settings?: Partial<XingzhiSettings>; fired?: Record<string, number> };
+    const data = ((await this.readData()) || {}) as { settings?: Partial<XingzhiSettings>; fired?: Record<string, number> };
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
     this.settings.viewTitle = normalizeViewTitle(this.settings.viewTitle);
     this.fired = (this.app.loadLocalStorage(FIRED_LS_KEY) as Record<string, number> | null) || {};
@@ -90,7 +90,7 @@ export default class XingzhiPlugin extends Plugin {
     this.app.workspace.onLayoutReady(async () => {
       await this.index.refreshAll();
       this.reminders.start();
-      if (this.settings.openOnStartup) void this.activateView();
+      if (this.settings.openOnStartup || (this.settings.openIn === "main" && this.settings.openAsHome)) void this.activateView();
       this.refreshViews();
     });
   }
@@ -123,21 +123,64 @@ export default class XingzhiPlugin extends Plugin {
     const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
     let leaf: WorkspaceLeaf | null = existing[0] || null;
     if (!leaf) {
-      leaf = this.app.workspace.getRightLeaf(false);
+      leaf = this.settings.openIn === "main"
+        ? this.app.workspace.getLeaf(true)
+        : this.app.workspace.getRightLeaf(false);
       if (!leaf) return;
       await leaf.setViewState({ type: VIEW_TYPE_XINGZHI, active: true });
     }
+    this.applyHomePin();
     await this.app.workspace.revealLeaf(leaf);
     (leaf.view as XingzhiView).focusInput();
   }
 
+  // 主页签 + 作为首页：锁定行止页签（固定、不被关闭/顶替）；右栏或非首页则解除锁定
+  applyHomePin() {
+    const pin = this.settings.openIn === "main" && this.settings.openAsHome;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI)) {
+      try { leaf.setPinned(pin); } catch { /* 旧版本无 setPinned */ }
+    }
+  }
+
+  // 切换显示位置：关掉现有行止页签，按新位置重开
+  relocateView() {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI)) leaf.detach();
+    void this.activateView();
+  }
+
   getFired(): Record<string, number> { return this.fired; }
+
+  // 桌面端与移动端各用独立配置文件（同一 data.json 会随 Syncthing 双端同步、互相覆盖）
+  private pluginDir(): string {
+    return this.app.vault.configDir + "/plugins/" + this.manifest.id;
+  }
+  private dataFilePath(): string {
+    return this.pluginDir() + "/" + (Platform.isMobileApp ? "data-mobile.json" : "data.json");
+  }
+  private async readData(): Promise<any> {
+    const adapter = this.app.vault.adapter;
+    const file = this.dataFilePath();
+    try {
+      if (await adapter.exists(file)) return JSON.parse(await adapter.read(file));
+    } catch { /* 读失败按无数据处理 */ }
+    // 移动端首次：从共享 data.json 迁移一份作为初始值，避免设置丢失
+    if (Platform.isMobileApp) {
+      try {
+        const legacy = this.pluginDir() + "/data.json";
+        if (await adapter.exists(legacy)) return JSON.parse(await adapter.read(legacy));
+      } catch { /* 无旧数据 */ }
+    }
+    return null;
+  }
+  private async writeData(data: any): Promise<void> {
+    await this.app.vault.adapter.write(this.dataFilePath(), JSON.stringify(data, null, 2));
+  }
 
   async persist() {
     const cutoff = Date.now() - FIRED_KEEP_MS;
     for (const k of Object.keys(this.fired)) { if (this.fired[k] < cutoff) delete this.fired[k]; }
     this.app.saveLocalStorage(FIRED_LS_KEY, this.fired)
-    await this.saveData({ settings: this.settings });
+    await this.writeData({ settings: this.settings });
   }
   persistData() { void this.persist(); }
   restartReminders() { this.reminders.restart(); }
