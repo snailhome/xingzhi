@@ -100,6 +100,13 @@ export default class XingzhiPlugin extends Plugin {
     }
   }
 
+  // 技巧提示开关即时生效：开→马上浮出一条，关→收起当前并停摆（视图内自判设置）
+  tipsSettingChanged() {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI)) {
+      (leaf.view as XingzhiView).onTipsSettingChanged();
+    }
+  }
+
   private withView(fn: (v: XingzhiView) => void) {
     const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
     if (leaves.length) { fn(leaves[0].view as XingzhiView); return; }

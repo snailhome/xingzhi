@@ -20,6 +20,7 @@ Xingzhi is a calm todo plugin for Obsidian. Move and pause with measure — orga
 - **Stats**: count tags over a date range, and sum numeric or duration fields.
 - **Done**: filter completed tasks by date and tag, copy a selection, or append it to an archive.
 - **Reminders**: get an in-app reminder when a task is due. On desktop, Xingzhi can also send a system notification and play a sound, and it catches up on missed reminders after reopening.
+- **Usage tips**: while the panel is open, a random operation tip surfaces at the bottom every few minutes and auto-dismisses in 10 seconds; refresh for another or close it.
 - **Notes are the source of truth**: tasks live as Markdown task lines in `日记/YYYY-MM-DD.md`, not inside the plugin.
 
 ## Task line format

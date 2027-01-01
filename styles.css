@@ -1,5 +1,5 @@
 /* 行止（Memo 风格）样式 */
-.zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; }
 .zb-entry { background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 12px; }
 .zb-entry-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; letter-spacing: 1px; }
 .zb-entry-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -249,3 +249,14 @@
 .is-mobile .zb-more { padding: 6px; margin: -6px -2px; border-radius: 6px; }
 /* 设置页标题：与面板标题同款版本号风格 */
 .zb-set-title { display: flex; align-items: flex-end; gap: 6px; }
+
+/* —— 操作技巧提示浮条（v1.2.23）：贴面板底部，最多两行 —— */
+.zb-tip { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
+.zb-tip-ico { flex: none; color: var(--interactive-accent); }
+.zb-tip-ico .zb-i { width: 15px; height: 15px; }
+.zb-tip-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
+.zb-tip-btn { flex: none; cursor: pointer; color: var(--text-faint); padding: 2px; border-radius: 5px; }
+.zb-tip-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.zb-tip-btn .zb-i { width: 14px; height: 14px; }
+/* 移动端 .zb-root 随内容滚动，绝对定位会沉到内容末尾，改为钉在抽屉视口底部 */
+.is-mobile .zb-tip { position: fixed; left: 14px; right: 14px; bottom: 12px; }

@@ -12,7 +12,7 @@ interface MomentFactory {
 }
 const moment = obsidianMoment as unknown as MomentFactory;
 import type XingzhiPlugin from "../main";
-import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, VIEW_SUBTITLE } from "../copy";
+import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, VIEW_SUBTITLE } from "../copy";
 import { fmtDate, parseNatural } from "../nl-date";
 import type { Task } from "../parser";
 import { countTags, sumField, fmtMinutes, isoWeek } from "../stats";
@@ -46,6 +46,10 @@ export class XingzhiView extends ItemView {
   private swipeInnerEl?: HTMLElement;
   private swipeCleanup?: () => void;
   private swipeArmReset?: () => void;
+  private tipShowTimer = 0;
+  private tipHideTimer = 0;
+  private tipEl?: HTMLElement;
+  private lastTip = -1;
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -53,8 +57,12 @@ export class XingzhiView extends ItemView {
   getDisplayText() { return this.plugin.settings.viewTitle || PLUGIN_NAME; }
   getIcon() { return "check-square"; }
 
-  async onOpen() { this.renderShell(); }
-  async onClose() { this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.closeSwipes(); this.contentEl.empty(); }
+  async onOpen() { this.renderShell(); this.scheduleTip(12000, 40000); }
+  async onClose() {
+    window.clearTimeout(this.tipShowTimer);
+    window.clearTimeout(this.tipHideTimer);
+    this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.closeSwipes(); this.contentEl.empty();
+  }
 
   private renderShell() {
     const root = this.contentEl;
@@ -494,6 +502,49 @@ export class XingzhiView extends ItemView {
     };
     window.setTimeout(show, 60);
     window.setTimeout(show, 300);
+  }
+
+  // —— 操作技巧浮条：视图打开期间不定时随机弹一则（≤2 行），10 秒自动收起，可刷新/关闭 ——
+  private scheduleTip(minMs: number, maxMs: number) {
+    window.clearTimeout(this.tipShowTimer);
+    this.tipShowTimer = window.setTimeout(() => {
+      if (this.plugin.settings.showTips && !this.tipEl && this.contentEl.isShown()) this.showTip();
+      this.scheduleTip(120000, 360000); // 之后每 2~6 分钟随机一轮
+    }, minMs + Math.random() * (maxMs - minMs));
+  }
+
+  private showTip() {
+    let idx = Math.floor(Math.random() * TIPS.length);
+    if (idx === this.lastTip && TIPS.length > 1) idx = (idx + 1) % TIPS.length; // 刷新/轮播不连续重样
+    this.lastTip = idx;
+    this.hideTip();
+    const bar = this.contentEl.createDiv({ cls: "zb-tip" });
+    const ico = bar.createDiv({ cls: "zb-tip-ico" });
+    setIcon(ico, "bulb");
+    bar.createDiv({ cls: "zb-tip-text", text: TIPS[idx] });
+    const refresh = bar.createDiv({ cls: "zb-tip-btn" });
+    setIcon(refresh, "refresh");
+    refresh.setAttr("title", "换一条");
+    this.bindTap(refresh, () => { this.showTip(); });
+    const close = bar.createDiv({ cls: "zb-tip-btn" });
+    setIcon(close, "x");
+    close.setAttr("title", "关闭本次提示");
+    this.bindTap(close, () => { this.hideTip(); this.scheduleTip(60000, 240000); });
+    this.tipEl = bar;
+    window.clearTimeout(this.tipHideTimer);
+    this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 10000);
+  }
+
+  private hideTip() {
+    window.clearTimeout(this.tipHideTimer);
+    this.tipEl?.detach();
+    this.tipEl = undefined;
+  }
+
+  // 设置开关即时联动：开→立刻浮出一条并继续轮播，关→收起并停止弹出（轮询仍在，开启即恢复）
+  onTipsSettingChanged() {
+    if (this.plugin.settings.showTips) { this.showTip(); this.scheduleTip(120000, 360000); }
+    else this.hideTip();
   }
 
   // 竖三点操作菜单：低频操作收纳于此，避免误触

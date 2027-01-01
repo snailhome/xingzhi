@@ -19,6 +19,7 @@
 - **统计**：按日期区间统计标签分布，汇总数值与时长属性。
 - **完成**：按日期与标签筛选，选中后可复制，或追加保存到归档。
 - **提醒**：到点在 Obsidian 内提醒；桌面端可同时发出系统通知与提示音，重新打开后补提醒错过的任务。
+- **技巧提示**：面板打开时不定时在底部随机浮出一则操作技巧，10 秒自动收起，可刷新换一条或关闭。
 - **日记即数据**：任务保存在 `日记/YYYY-MM-DD.md` 的 Markdown 任务行里，不锁在插件内部。
 
 ## 任务行格式
@@ -67,5 +68,6 @@ Highlights:
 - Natural-language capture, e.g. `明天上午9点提醒我开会 #工作 时长:: 1h` (date / time / tag / field parsing with a live preview)
 - Four tabs: Today, Calendar (week-first, month view optional), Stats (date-range filter over tags and numeric fields), Done (select, copy, or append to an archive note)
 - Due-time reminders: in-app notice with chime (system sound on desktop), catch-up for missed reminders, per-device dedupe
+- Rotating usage tips: a random hint surfaces at the panel bottom every few minutes and auto-dismisses in 10 seconds
 - Mobile-friendly: right-drawer stays open when opening a diary, touch-probe button handling, keyboard-safe layout
 - Full English guide: [README.en.md](README.en.md)

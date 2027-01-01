@@ -17,6 +17,7 @@ export interface XingzhiSettings {
   openOnStartup: boolean;     // 启动时自动打开行止
   viewTitle: string;          // 行止显示名称
   showWeekNumbers: boolean;   // 日历显示 ISO 周数
+  showTips: boolean;          // 面板底部不定时显示操作技巧提示
 }
 
 export const DEFAULT_SETTINGS: XingzhiSettings = {
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: XingzhiSettings = {
   openOnStartup: true,
   viewTitle: PLUGIN_NAME,
   showWeekNumbers: true,
+  showTips: true,
 };
 
 interface HotkeyDef { mode?: string; key?: string; modifiers?: string[] }
@@ -78,6 +80,9 @@ export class XingzhiSettingTab extends PluginSettingTab {
     new Setting(host).setName("日历显示周数").setDesc("月视图每行左侧显示 ISO 周数，周视图标题附带周数")
       .addToggle((t) => t.setValue(this.plugin.settings.showWeekNumbers)
         .onChange(async (v) => { this.plugin.settings.showWeekNumbers = v; await this.plugin.persist(); this.plugin.refreshViews(); }));
+    new Setting(host).setName("显示操作技巧提示").setDesc("行止面板打开时，不定时在底部浮出一条操作技巧（不超过两行），10 秒自动收起；可刷新换一条或关闭")
+      .addToggle((t) => t.setValue(this.plugin.settings.showTips)
+        .onChange(async (v) => { this.plugin.settings.showTips = v; await this.plugin.persist(); this.plugin.tipsSettingChanged(); }));
 
     heading("日记数据");
     new Setting(host).setName("日记目录").setDesc("任务写入该目录下的 YYYY-MM-DD.md")
