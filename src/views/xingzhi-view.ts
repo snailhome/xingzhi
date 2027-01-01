@@ -311,20 +311,7 @@ export class XingzhiView extends ItemView {
   private attachRowSwipe(row: HTMLElement, inner: HTMLElement, t: Task): void {
     const actions = row.createDiv({ cls: "zb-swipe" });
     actions.addEventListener("pointerdown", (e) => e.stopPropagation()); // 操作区内按下不启动行拖拽
-    // 三按钮操作区（宽度均分）：完成/回待办、定位日记、删除
-    this.swipeBtn(actions, t.checked ? "square-check" : "circle-check", t.checked ? "回待办" : "完成", async () => {
-      this.closeSwipes();
-      await this.plugin.writer.toggle(t, !t.checked);
-      const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
-      if (f instanceof TFile) await this.plugin.index.forceScan(f);
-      this.plugin.refreshViews();
-      this.plugin.reminders.check();
-      new Notice(t.checked ? "已转回待办" : "已完成", 2500);
-    }, "is-ok");
-    this.swipeBtn(actions, "external-link", "定位", async () => {
-      this.closeSwipes();
-      await this.openAndReveal(t);
-    }, "is-nav");
+    // 操作区预留三个按钮位（当前只放删除，靠右对齐）
     this.swipeBtn(actions, "trash", "删除", async () => {
       this.closeSwipes();
       const ok = await zbConfirm(this.app, "删除任务", "确定删除这条任务？\n" + t.raw.trim());
