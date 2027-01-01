@@ -314,8 +314,9 @@
   animation: zb-tnotice-in .24s ease-out both;
 }
 .notice.zb-tnotice.zb-tnotice-out { animation: zb-tnotice-out .26s ease-in both; }
-.notice.zb-tnotice .zb-tnotice-ico { flex: none; display: inline-flex; color: var(--interactive-accent); }
-.notice.zb-tnotice .zb-tnotice-ico .zb-i { width: 1.25em; height: 1.25em; }
+/* 信息图标 inline 嵌在正文节点内、与文字同一行流式排列（v1.2.43，用户要求减少纵向空间浪费），随文字换行 */
+.notice.zb-tnotice .zb-tnotice-ico { display: inline-flex; vertical-align: -0.18em; margin-right: 6px; color: var(--interactive-accent); }
+.notice.zb-tnotice .zb-tnotice-ico .zb-i { width: 1.15em; height: 1.15em; }
 @keyframes zb-tnotice-in {
   from { opacity: 0; transform: translateX(16px); }
   to { opacity: 1; transform: translateX(0); }

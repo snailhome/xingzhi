@@ -140,14 +140,16 @@ export class XingzhiView extends ItemView {
   }
 
   // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色/描边+主题强调色，替代默认深色气泡。
-  // 前置信息图标、加微光边框（CSS），并在淡出时补一段滑出动画（覆盖 hide，滑出结束再移除节点）。
+  // 信息图标 inline 嵌进正文节点、与文字同行流式排列（减少纵向空间浪费），并加微光边框（CSS）；
+  // 淡出时补一段滑出动画（覆盖 hide，滑出结束再移除节点）。
   private notice(msg: string, ms?: number): Notice {
     const n = new Notice(msg, ms);
     const el = n.noticeEl;
     el.addClass("zb-tnotice");
+    const target = el.querySelector(".notice-text") || el;
     const ico = el.createDiv({ cls: "zb-tnotice-ico" });
     setIcon(ico, "info");
-    el.insertBefore(ico, el.firstChild);
+    target.insertBefore(ico, target.firstChild);
     const origHide = n.hide.bind(n);
     let sliding = false;
     n.hide = () => {
@@ -481,6 +483,22 @@ export class XingzhiView extends ItemView {
       inner.removeClass("zb-row-lit");
       this.setRowSwipe(row, inner, this.swipeRowEl === row);
     });
+    // 触摸劫持（v1.2.43）：判定为横向后 preventDefault + stopPropagation，抢在移动端右栏抽屉拖拽之前，
+    // 阻止左滑任务项时抽屉跟手滑出（pointer 事件仍照常驱动卡片位移，两套并行互不影响）
+    let tx0 = 0, ty0 = 0, tDec = 0; // 0=未定 1=横向接管 2=放行（纵向/多指）
+    row.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { tDec = 2; return; }
+      tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; tDec = 0;
+    }, { passive: true });
+    row.addEventListener("touchmove", (e) => {
+      const t = e.touches[0]; if (!t) return;
+      const dx = t.clientX - tx0, dy = t.clientY - ty0;
+      if (tDec === 0 && Math.abs(dx) + Math.abs(dy) >= 8) tDec = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
+      if (tDec === 1) { e.preventDefault(); e.stopPropagation(); } // 横向滑动夺走手势，阻止右栏抽屉跟出
+    }, { passive: false });
+    const touchReset = () => { tDec = 0; };
+    row.addEventListener("touchend", touchReset);
+    row.addEventListener("touchcancel", touchReset);
   }
 
   // 左滑操作按钮：pointerup 轻点 + click 双通道触发（仅去重同一次轻点，不吞相邻真实点击），异常可见化提示
