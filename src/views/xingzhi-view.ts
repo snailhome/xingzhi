@@ -536,6 +536,12 @@ export class XingzhiView extends ItemView {
   }
 
   private renderToday(host: HTMLElement) {
+    // 移动端任务列表区横向滑动：右滑=下一篇、左滑=上一篇日记（navDay 相邻跳，尽头自会 Notice）；
+    // 起点落在任务行上时不介入，让位给任务行左滑删除；横向判定后优先于收右栏
+    this.attachHSwipe(host, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
+      this.navDay(dir);
+      this.keepRightDrawer();
+    });
     const bar = host.createDiv({ cls: "zb-bar" });
     this.dateNav(bar, (d) => this.navDay(d));
     const tasks = this.plugin.index.tasksByDate(this.selectedDate);
@@ -556,19 +562,22 @@ export class XingzhiView extends ItemView {
     this.refresh();
   }
 
-  // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月。
+  // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月（attachHSwipe 通用实现）。
   // 判定为横向后立即 preventDefault + stopPropagation，抢在右栏抽屉拖拽之前，保证切换优先于收栏；
   // 松手再走一次 keepRightDrawer 兜底（第 28 条：右栏只能由区域外点击或约定手势收起）。
   private calSwipeSuppress = 0;
 
-  private attachCalSwipe(grid: HTMLElement) {
+  // 横向滑动翻页通用：touchstart 记起点，|dx|+|dy|≥10 定主轴——横向接管（拦截右栏抽屉拖拽、
+  // 整块 0.35 阻尼跟手），纵向放行页面滚动；幅度不足 max(48px, 宽/5) 只回弹不翻页。
+  // skip 命中则本次触摸完全不介入（如任务行让位给左滑删除）。仅移动端生效。
+  private attachHSwipe(el: HTMLElement, skip: (t: EventTarget | null) => boolean, onSwipe: (dir: 1 | -1) => void) {
     if (!Platform.isMobileApp) return;
-    let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=纵向放行页面滚动
-    grid.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) { dec = 2; return; }
+    let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=放行
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
     }, { passive: true });
-    grid.addEventListener("touchmove", (e) => {
+    el.addEventListener("touchmove", (e) => {
       const t = e.touches[0];
       if (!t) return;
       const dx = t.clientX - sx, dy = t.clientY - sy;
@@ -576,19 +585,17 @@ export class XingzhiView extends ItemView {
       if (dec !== 1) return;
       e.preventDefault();
       e.stopPropagation();
-      grid.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
+      el.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
     }, { passive: false });
     const end = (e: TouchEvent) => {
       const moved = dec === 1 && e.changedTouches[0] ? e.changedTouches[0].clientX - sx : 0;
       dec = 0;
-      grid.setCssStyles({ transform: "" });
-      if (Math.abs(moved) < Math.max(48, grid.clientWidth / 5)) return; // 幅度不足：只回弹不翻页
-      this.calSwipeSuppress = Date.now(); // 滑动抬起触发的 click 不算点选日期
-      this.calNav(moved > 0 ? 1 : -1);
-      this.keepRightDrawer();
+      el.setCssStyles({ transform: "" });
+      if (Math.abs(moved) < Math.max(48, el.clientWidth / 5)) return;
+      onSwipe(moved > 0 ? 1 : -1);
     };
-    grid.addEventListener("touchend", end);
-    grid.addEventListener("touchcancel", () => { dec = 0; grid.setCssStyles({ transform: "" }); });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", () => { dec = 0; el.setCssStyles({ transform: "" }); });
   }
 
   private renderCalendar(host: HTMLElement) {
@@ -621,7 +628,11 @@ export class XingzhiView extends ItemView {
 
     const showWn = this.plugin.settings.showWeekNumbers && this.calMode === "month";
     const grid = host.createDiv({ cls: "zb-cal" + (this.calMode === "week" ? " zb-cal--week" : "") + (showWn ? " zb-cal--wn" : "") });
-    this.attachCalSwipe(grid); // 移动端横向滑动翻页（桌面端内部直接返回）
+    this.attachHSwipe(grid, () => false, (dir) => {
+      this.calSwipeSuppress = Date.now(); // 滑动抬起触发的 click 不算点选日期
+      this.calNav(dir);
+      this.keepRightDrawer();
+    }); // 移动端横向滑动翻页（桌面端内部直接返回）
     if (showWn) grid.createDiv({ cls: "zb-cal-wd zb-cal-wn-hd", text: "周" });
     for (const wd of ["一", "二", "三", "四", "五", "六", "日"]) grid.createDiv({ cls: "zb-cal-wd", text: wd });
     const todayStr = fmtDate(new Date());
