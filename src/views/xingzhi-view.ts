@@ -139,10 +139,23 @@ export class XingzhiView extends ItemView {
     return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
-  // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色/描边+主题强调色左沿，替代默认深色气泡
+  // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色/描边+主题强调色，替代默认深色气泡。
+  // 前置信息图标、加微光边框（CSS），并在淡出时补一段滑出动画（覆盖 hide，滑出结束再移除节点）。
   private notice(msg: string, ms?: number): Notice {
     const n = new Notice(msg, ms);
-    n.noticeEl.addClass("zb-tnotice");
+    const el = n.noticeEl;
+    el.addClass("zb-tnotice");
+    const ico = el.createDiv({ cls: "zb-tnotice-ico" });
+    setIcon(ico, "info");
+    el.insertBefore(ico, el.firstChild);
+    const origHide = n.hide.bind(n);
+    let sliding = false;
+    n.hide = () => {
+      if (sliding) return;
+      sliding = true;
+      el.addClass("zb-tnotice-out");
+      window.setTimeout(() => { try { origHide(); } catch { /* 已被移除 */ } }, 260);
+    };
     return n;
   }
 
@@ -598,6 +611,8 @@ export class XingzhiView extends ItemView {
   // 收起只应发生在左划或点击右栏区域之外（app.mobile 为非公开接口，做好探测降级）
   private keepRightDrawer(): void {
     if (!Platform.isMobileApp) return;
+    // 主页签模式：面板不在右栏抽屉，恢复右栏反而与内容区手势（任务行左滑等）互相干扰，一律跳过
+    if (this.plugin.settings.openIn === "main") return;
     const m = (this.app as unknown as { mobile?: { showRightDrawer?: () => void; openDrawer?: (s: string) => void } }).mobile;
     if (!m) return;
     const show = () => {

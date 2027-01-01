@@ -301,16 +301,29 @@
 .zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
 .zb-task-inner.zb-row-lit { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -16px 0 20px -14px var(--interactive-accent); }
 
-/* —— 轻提示主题化（v1.2.33，用户要求）：默认深色 Notice 气泡与主题脱节，改用面板同款卡片底色/
-   描边 + 强调色左沿，随明暗主题自适应。选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
+/* —— 轻提示主题化（v1.2.33 起，v1.2.41 增强）：默认深色 Notice 气泡与主题脱节、又与页面同色易漏看。
+   改用面板同款卡片底色 + 强调色微光边框，前置信息图标，并带滑入/滑出动画。
+   选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
 .notice.zb-tnotice {
+  display: flex; align-items: center; gap: 8px;
   background-color: var(--background-secondary);
   color: var(--text-normal);
-  border: 1px solid var(--background-modifier-border);
-  border-left: 3px solid var(--interactive-accent);
-  box-shadow: var(--shadow-m, 0 6px 24px rgba(0,0,0,.28));
+  border: 1px solid color-mix(in srgb, var(--interactive-accent) 40%, var(--background-modifier-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 18%, transparent),
+              0 6px 24px rgba(0, 0, 0, .28);
+  animation: zb-tnotice-in .24s ease-out both;
 }
-.notice.zb-tnotice.notice-body { color: var(--text-normal); }
+.notice.zb-tnotice.zb-tnotice-out { animation: zb-tnotice-out .26s ease-in both; }
+.notice.zb-tnotice .zb-tnotice-ico { flex: none; display: inline-flex; color: var(--interactive-accent); }
+.notice.zb-tnotice .zb-tnotice-ico .zb-i { width: 1.25em; height: 1.25em; }
+@keyframes zb-tnotice-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes zb-tnotice-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(16px); }
+}
 
 /* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
    与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */
