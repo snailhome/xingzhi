@@ -44,10 +44,12 @@ export class TaskIndex {
   touch(f: TFile) {
     const prev = this.timers.get(f.path);
     if (prev) window.clearTimeout(prev);
-    this.timers.set(f.path, window.setTimeout(async () => {
-      this.timers.delete(f.path);
-      await this.scanFile(f);
-      this.emit();
+    this.timers.set(f.path, window.setTimeout(() => {
+      void (async () => {
+        this.timers.delete(f.path);
+        await this.scanFile(f);
+        this.emit();
+      })();
     }, 350));
   }
 

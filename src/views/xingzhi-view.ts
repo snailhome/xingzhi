@@ -1,22 +1,25 @@
 // 行止主视图：Memo 风格 —— 顶部智能录入 + 今日/日历/统计/已完成 四个页签
 
 import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
+import type { Moment } from "moment";
 import { setIcon } from "../icons";
 import { zbConfirm } from "../dialogs";
-const moment: any = obsidianMoment;
+
+// Obsidian 内置 moment：命名空间导入在 esModuleInterop 下丢失调用签名，这里按实际用法补齐类型
+interface MomentFactory {
+  (): Moment;
+  (input: string | Date | Moment, format?: string): Moment;
+}
+const moment = obsidianMoment as unknown as MomentFactory;
 import type XingzhiPlugin from "../main";
 import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, VIEW_SUBTITLE } from "../copy";
 import { fmtDate, parseNatural } from "../nl-date";
 import type { Task } from "../parser";
-import { countTags, fieldKeys, sumField, fmtMinutes, isoWeek } from "../stats";
+import { countTags, sumField, fmtMinutes, isoWeek } from "../stats";
 
 export const VIEW_TYPE_XINGZHI = "xingzhi-view";
 
 type TabId = "today" | "calendar" | "stats" | "done";
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 export class XingzhiView extends ItemView {
   private tab: TabId = "today";
@@ -61,7 +64,7 @@ export class XingzhiView extends ItemView {
     this.titleNameEl = titleEl.createSpan({ text: this.plugin.settings.viewTitle || PLUGIN_NAME });
     titleEl.createSpan({ cls: "zb-ver", text: "v" + this.plugin.manifest.version });
     headMain.createDiv({ cls: "zb-entry-sub", text: VIEW_SUBTITLE });
-    this.iconBtn(head, "zb-add-btn", "plus", "添加（回车）", () => this.submit());
+    this.iconBtn(head, "zb-add-btn", "plus", "添加（回车）", () => { void this.submit(); });
     this.inputEl = entry.createEl("textarea", {
       cls: "zb-input",
       attr: {
@@ -72,7 +75,7 @@ export class XingzhiView extends ItemView {
       },
     });
     this.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.submit(); }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void this.submit(); }
     });
     this.inputEl.addEventListener("input", () => { this.updatePreview(); this.autoResize(); });
     this.autoResize();
@@ -110,9 +113,7 @@ export class XingzhiView extends ItemView {
   }
 
   private addOption(sel: HTMLSelectElement, text: string, value: string): HTMLOptionElement {
-    const o = document.createElement("option");
-    o.textContent = text;
-    o.value = value;
+    const o = sel.createEl("option", { text, value });
     sel.appendChild(o);
     return o;
   }
@@ -120,14 +121,13 @@ export class XingzhiView extends ItemView {
   // 输入框默认两行，随内容自适应高度，最多展开到 6 行
   private autoResize() {
     const el = this.inputEl;
-    el.style.height = "auto";
+    el.setCssStyles({ height: "auto" });
     const lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
     const min = lh * 3;
     const max = lh * 6;
     const pad = el.offsetHeight - el.clientHeight;
     const h = el.scrollHeight;
-    el.style.height = Math.max(min + pad, Math.min(h, max + pad)) + "px";
-    el.style.overflowY = h > max + pad ? "auto" : "hidden";
+    el.setCssStyles({ height: Math.max(min + pad, Math.min(h, max + pad)) + "px", overflowY: h > max + pad ? "auto" : "hidden" });
   }
 
   // 外部（日记打开/热键命令）调用：日期联动
@@ -198,7 +198,7 @@ export class XingzhiView extends ItemView {
     this.monthRef = moment(this.selectedDate, "YYYY-MM-DD").startOf("month");
   }
 
-  focusInput() { setTimeout(() => this.inputEl?.focus(), 50); }
+  focusInput() { window.setTimeout(() => this.inputEl.focus(), 50); }
 
   private updatePreview() {
     const raw = this.inputEl.value.trim();
@@ -259,13 +259,14 @@ export class XingzhiView extends ItemView {
       cb.addEventListener("change", () => sel.onToggle(cb.checked));
     } else {
       cb.checked = t.checked;
-      cb.addEventListener("change", async () => {
+      const onToggle = async () => {
         await this.plugin.writer.toggle(t, cb.checked);
         const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
         if (f instanceof TFile) await this.plugin.index.forceScan(f);
         this.plugin.refreshViews();
         this.plugin.reminders.check();
-      });
+      };
+      cb.addEventListener("change", () => { void onToggle(); });
     }
     if (t.time) row.createSpan({ cls: "zb-time", text: t.time });
     const titleSpan = row.createSpan({ cls: "zb-title" });
@@ -320,12 +321,14 @@ export class XingzhiView extends ItemView {
   }
 
   // 移动端可靠点击：以 pointerdown/up 合成轻点判定，绕过被 WebView 吞掉的 click
-  private bindTap(el: HTMLElement, fn: () => void): void {
+  private bindTap(el: HTMLElement, fn: () => unknown): void {
     let sx = 0, sy = 0, st = 0;
     el.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
     el.addEventListener("pointerup", (e) => {
       e.stopPropagation();
-      if (Date.now() - st < 600 && Math.abs(e.clientX - sx) < 12 && Math.abs(e.clientY - sy) < 12) fn();
+      if (Date.now() - st < 600 && Math.abs(e.clientX - sx) < 12 && Math.abs(e.clientY - sy) < 12) {
+        void Promise.resolve(fn()).catch(() => { /* 异步操作异常不阻断界面 */ });
+      }
     });
   }
 
@@ -349,9 +352,7 @@ export class XingzhiView extends ItemView {
     const menu = document.body.createDiv({ cls: "zb-menu" });
     menu.addEventListener("pointerup", () => this.keepRightDrawer());
     const r = btn.getBoundingClientRect();
-    menu.style.position = "fixed";
-    menu.style.top = (r.bottom + 4) + "px";
-    menu.style.left = Math.max(8, r.right - 132) + "px";
+    menu.setCssStyles({ position: "fixed", top: (r.bottom + 4) + "px", left: Math.max(8, r.right - 132) + "px" });
     const del = menu.createDiv({ cls: "zb-menu-item" });
     setIcon(del, "trash");
     del.createSpan({ text: "删除任务" });
@@ -497,8 +498,8 @@ export class XingzhiView extends ItemView {
       const mk = (cls: string, text: string) => label.createSpan({ cls, text });
       const full = mk("zb-lb-full", monday.format("M月D日") + " – " + sunday.format("M月D日") + (wn ? " · " + "\u7b2c" + wn + "\u5468" : ""));
       const mid = mk("zb-lb-mid", monday.format("YYYY年M月") + (wn ? " · " + "\u7b2c" + wn + "\u5468" : ""));
-      const mid2 = mk("zb-lb-mid2", monday.format("YYYY年M月"));
-      const widthOf = (el: HTMLElement) => { const prev = el.style.display; el.style.display = "inline"; const w = el.offsetWidth; el.style.display = prev; return w; };
+      mk("zb-lb-mid2", monday.format("YYYY年M月"));
+      const widthOf = (el: HTMLElement) => { const prev = el.style.display; el.setCssStyles({ display: "inline" }); const w = el.offsetWidth; el.setCssStyles({ display: prev }); return w; };
       const measure = () => {
         label.removeClass("zb-lb-t1"); label.removeClass("zb-lb-t2");
         const others = Array.from(bar.children).reduce((acc, c) => acc + (c as HTMLElement).offsetWidth, 0) - label.offsetWidth;
@@ -528,7 +529,7 @@ export class XingzhiView extends ItemView {
       const ws = this.app.workspace;
       const leaf = ws.getLeavesOfType("search")[0] || ws.getLeaf(true);
       void leaf.setViewState({ type: "search", active: true, state: { query: q } });
-      ws.revealLeaf(leaf);
+      void ws.revealLeaf(leaf);
       // 搜索视图已打开时 setViewState 可能不重新触发搜索，延时用内部接口补一次
       window.setTimeout(() => {
         const sc = (leaf.view as unknown as { searchComponent?: { setQuery?: (s: string) => void; search?: () => void; onSearch?: () => void } }).searchComponent;
@@ -565,8 +566,8 @@ export class XingzhiView extends ItemView {
       chip.createSpan({ cls: "zb-tag-name", text: "#" + sl.tag });
       chip.createSpan({ cls: "zb-tag-num", text: String(sl.total) });
       const bar = chip.createDiv({ cls: "zb-tag-bar" });
-      bar.createDiv({ cls: "zb-tag-fill is-open" }).style.width = Math.round((sl.open / max) * 100) + "%";
-      bar.createDiv({ cls: "zb-tag-fill is-done" }).style.width = Math.round((sl.done / max) * 100) + "%";
+      bar.createDiv({ cls: "zb-tag-fill is-open" }).setCssStyles({ width: Math.round((sl.open / max) * 100) + "%" });
+      bar.createDiv({ cls: "zb-tag-fill is-done" }).setCssStyles({ width: Math.round((sl.done / max) * 100) + "%" });
       const mini = chip.createDiv({ cls: "zb-tag-mini" });
       mini.createSpan({ cls: "zb-mini-open", text: String(sl.open) });
       mini.createSpan({ cls: "zb-mini-done", text: String(sl.done) });
@@ -646,22 +647,17 @@ export class XingzhiView extends ItemView {
     const toClipboard = async (text: string, n: number) => {
       try {
         await navigator.clipboard.writeText(text);
+        new Notice("已复制 " + n + " 条任务");
       } catch {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
+        new Notice("复制失败，请在日记中手动复制");
       }
-      new Notice("已复制 " + n + " 条任务");
     };
     copyBtn.addEventListener("click", () => {
       const items = targets();
       if (!items.length) { new Notice("当前没有可复制的任务"); return; }
       void toClipboard(items.map((t) => t.raw.trim()).join("\n"), items.length);
     });
-    saveBtn.addEventListener("click", async () => {
+    const onSave = async () => {
       const items = targets();
       if (!items.length) { new Notice("当前没有可保存的任务"); return; }
       const path = "笔记/行止存档.md";
@@ -678,7 +674,8 @@ export class XingzhiView extends ItemView {
       new Notice("已保存 " + items.length + " 条到 " + path);
       const f = this.plugin.app.vault.getAbstractFileByPath(path);
       if (f instanceof TFile) await this.plugin.app.workspace.getLeaf(false).openFile(f);
-    });
+    };
+    saveBtn.addEventListener("click", () => { void onSave(); });
     allBtn.addEventListener("click", () => {
       const allSel = shown.length > 0 && shown.every((t) => this.doneSel.has(XingzhiView.selKey(t)));
       this.doneSel.clear();

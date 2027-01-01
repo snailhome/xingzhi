@@ -113,8 +113,8 @@ export class XingzhiSettingTab extends PluginSettingTab {
   private async renderHotkeys(host: HTMLElement): Promise<void> {
     let overrides: Record<string, HotkeyDef[]> = {};
     try {
-      const raw = await this.app.vault.adapter.read(".obsidian/hotkeys.json");
-      overrides = JSON.parse(raw);
+      const raw = await this.app.vault.adapter.read(this.app.vault.configDir + "/hotkeys.json");
+      overrides = JSON.parse(raw) as Record<string, HotkeyDef[]>;
     } catch { /* 无覆盖文件时按默认处理 */ }
 
     const fmtMod = (m: string): string => (m === "Meta" ? "Win" : m === "Mod" ? "Ctrl" : m);

@@ -101,8 +101,7 @@ export function playReminderSound(seconds: number, missed: boolean): void {
       loopChime(secs, missed);
     };
     a.addEventListener("error", fallback, { once: true });
-    const p = a.play();
-    if (p && typeof p.catch === "function") p.catch(fallback);
+    void a.play().catch(fallback);
     activeAudio = a;
     stopTimer = window.setTimeout(() => stopReminderSound(), secs * 1000);
   } catch {
@@ -162,7 +161,7 @@ export class ReminderService {
     const title = t.body || "待办任务";
     const secs = Math.max(1, this.plugin.settings.reminderDuration || 10);
     const notice = new Notice("", secs * 1000);
-    const nel = notice.noticeEl;
+    const nel = notice.messageEl;
     nel.empty();
     nel.addClass("zb-notice");
     const nbody = nel.createDiv({ cls: "zb-notice-body" });

@@ -9,18 +9,10 @@ import { DEFAULT_SETTINGS, XingzhiSettingTab, type XingzhiSettings } from "./set
 import { normalizeViewTitle } from "./copy";
 import { fmtDate } from "./nl-date";
 
-// fired 提醒去重记录：存设备本地（localStorage），不再放进随文库同步的 data.json——
-// 否则一台设备提醒过后，另一台同步到 fired 就会静默跳过；超过 7 天的记录自动清理
+// fired 提醒去重记录：经 App#saveLocalStorage 存各设备本地（不随文库同步——
+// 否则一台提醒过后，另一台同步到记录就会静默跳过）；超过 7 天的记录自动清理
 const FIRED_LS_KEY = "xingzhi-fired";
 const FIRED_KEEP_MS = 7 * 24 * 3600 * 1000;
-
-function loadFiredStored(): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(FIRED_LS_KEY);
-    if (raw) return JSON.parse(raw) as Record<string, number>;
-  } catch { /* 解析失败按空处理 */ }
-  return {};
-}
 
 export default class XingzhiPlugin extends Plugin {
   settings: XingzhiSettings = DEFAULT_SETTINGS;
@@ -33,7 +25,7 @@ export default class XingzhiPlugin extends Plugin {
     const data = ((await this.loadData()) || {}) as { settings?: Partial<XingzhiSettings>; fired?: Record<string, number> };
     this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
     this.settings.viewTitle = normalizeViewTitle(this.settings.viewTitle);
-    this.fired = loadFiredStored();
+    this.fired = (this.app.loadLocalStorage(FIRED_LS_KEY) as Record<string, number> | null) || {};
     // 兼容旧版：把 data.json 里尚未过期的 fired 一次性并入本地
     if (data.fired) {
       const cutoff0 = Date.now() - FIRED_KEEP_MS;
@@ -49,9 +41,9 @@ export default class XingzhiPlugin extends Plugin {
 
     this.registerView(VIEW_TYPE_XINGZHI, (leaf) => new XingzhiView(leaf, this));
 
-    this.addRibbonIcon("check-square", "打开行止", () => this.activateView());
-    this.addCommand({ id: "open-xingzhi", name: "打开行止", callback: () => this.activateView() });
-    this.addCommand({ id: "focus-input", name: "聚焦任务输入框", callback: () => this.activateView() });
+    this.addRibbonIcon("check-square", "打开行止", () => { void this.activateView(); });
+    this.addCommand({ id: "open-view", name: "打开行止", callback: () => { void this.activateView(); } });
+    this.addCommand({ id: "focus-input", name: "聚焦任务输入框", callback: () => { void this.activateView(); } });
     this.addCommand({
       id: "open-today",
       name: "打开今日日记（不存在则创建）",
@@ -95,7 +87,7 @@ export default class XingzhiPlugin extends Plugin {
     this.app.workspace.onLayoutReady(async () => {
       await this.index.refreshAll();
       this.reminders.start();
-      if (this.settings.openOnStartup) this.activateView();
+      if (this.settings.openOnStartup) void this.activateView();
       this.refreshViews();
     });
   }
@@ -111,21 +103,21 @@ export default class XingzhiPlugin extends Plugin {
   private withView(fn: (v: XingzhiView) => void) {
     const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
     if (leaves.length) { fn(leaves[0].view as XingzhiView); return; }
-    this.activateView().then(() => {
+    void this.activateView().then(() => {
       const l = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
       if (l.length) fn(l[0].view as XingzhiView);
-    });
+    }).catch(() => { /* 定位失败时忽略 */ });
   }
 
   async activateView() {
     const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
-    let leaf: WorkspaceLeaf;
-    if (existing.length) leaf = existing[0];
-    else {
-      leaf = this.app.workspace.getRightLeaf(false)!;
+    let leaf: WorkspaceLeaf | null = existing[0] || null;
+    if (!leaf) {
+      leaf = this.app.workspace.getRightLeaf(false);
+      if (!leaf) return;
       await leaf.setViewState({ type: VIEW_TYPE_XINGZHI, active: true });
     }
-    this.app.workspace.revealLeaf(leaf);
+    await this.app.workspace.revealLeaf(leaf);
     (leaf.view as XingzhiView).focusInput();
   }
 
@@ -134,10 +126,10 @@ export default class XingzhiPlugin extends Plugin {
   async persist() {
     const cutoff = Date.now() - FIRED_KEEP_MS;
     for (const k of Object.keys(this.fired)) { if (this.fired[k] < cutoff) delete this.fired[k]; }
-    try { localStorage.setItem(FIRED_LS_KEY, JSON.stringify(this.fired)); } catch { /* 存储配额异常时忽略 */ }
+    this.app.saveLocalStorage(FIRED_LS_KEY, this.fired)
     await this.saveData({ settings: this.settings });
   }
-  async persistData() { await this.persist(); }
+  persistData() { void this.persist(); }
   restartReminders() { this.reminders.restart(); }
   async reindex() { await this.index.refreshAll(); }
 }

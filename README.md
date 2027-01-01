@@ -55,3 +55,17 @@ npm test
 ```
 
 源码位于 `src/`，纯逻辑模块（自然语言日期解析、任务行解析、统计）通过 `test/run.mjs` 做回归测试。
+
+---
+
+## English
+
+**Xingzhi (行止)** is a diary-based task manager for Obsidian. Tasks live as plain Markdown task lines inside your daily notes — nothing is hidden in a private database, and the notes stay fully readable and editable without the plugin.
+
+Highlights:
+
+- Natural-language capture, e.g. `明天上午9点提醒我开会 #工作 时长:: 1h` (date / time / tag / field parsing with a live preview)
+- Four tabs: Today, Calendar (week-first, month view optional), Stats (date-range filter over tags and numeric fields), Done (select, copy, or append to an archive note)
+- Due-time reminders: in-app notice with chime (system sound on desktop), catch-up for missed reminders, per-device dedupe
+- Mobile-friendly: right-drawer stays open when opening a diary, touch-probe button handling, keyboard-safe layout
+- Full English guide: [README.en.md](README.en.md)
