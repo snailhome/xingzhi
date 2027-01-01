@@ -549,6 +549,48 @@ export class XingzhiView extends ItemView {
   private calMode: "month" | "week" = "week";
   private weekRef = moment();
 
+  // 日历翻页统一入口（头部箭头与移动端滑动共用，遵守「改语义同步所有入口」）
+  private calNav(delta: number) {
+    if (this.calMode === "month") this.monthRef = this.monthRef.clone().add(delta, "months");
+    else this.weekRef = this.weekRef.clone().add(delta * 7, "days");
+    this.refresh();
+  }
+
+  // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月。
+  // 判定为横向后立即 preventDefault + stopPropagation，抢在右栏抽屉拖拽之前，保证切换优先于收栏；
+  // 松手再走一次 keepRightDrawer 兜底（第 28 条：右栏只能由区域外点击或约定手势收起）。
+  private calSwipeSuppress = 0;
+
+  private attachCalSwipe(grid: HTMLElement) {
+    if (!Platform.isMobileApp) return;
+    let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=纵向放行页面滚动
+    grid.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { dec = 2; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
+    }, { passive: true });
+    grid.addEventListener("touchmove", (e) => {
+      const t = e.touches[0];
+      if (!t) return;
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (dec === 0 && Math.abs(dx) + Math.abs(dy) >= 10) dec = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
+      if (dec !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      grid.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
+    }, { passive: false });
+    const end = (e: TouchEvent) => {
+      const moved = dec === 1 && e.changedTouches[0] ? e.changedTouches[0].clientX - sx : 0;
+      dec = 0;
+      grid.setCssStyles({ transform: "" });
+      if (Math.abs(moved) < Math.max(48, grid.clientWidth / 5)) return; // 幅度不足：只回弹不翻页
+      this.calSwipeSuppress = Date.now(); // 滑动抬起触发的 click 不算点选日期
+      this.calNav(moved > 0 ? 1 : -1);
+      this.keepRightDrawer();
+    };
+    grid.addEventListener("touchend", end);
+    grid.addEventListener("touchcancel", () => { dec = 0; grid.setCssStyles({ transform: "" }); });
+  }
+
   private renderCalendar(host: HTMLElement) {
     const bar = host.createDiv({ cls: "zb-bar zb-cal-bar" });
     // 模式切换
@@ -563,17 +605,9 @@ export class XingzhiView extends ItemView {
         this.refresh();
       });
     }
-    this.iconBtn(bar, "zb-nav", "chevron-left", this.calMode === "month" ? "上个月" : "上一周（Alt+Shift+,）", () => {
-      if (this.calMode === "month") this.monthRef = this.monthRef.clone().subtract(1, "months");
-      else this.weekRef = this.weekRef.clone().subtract(7, "days");
-      this.refresh();
-    });
+    this.iconBtn(bar, "zb-nav", "chevron-left", this.calMode === "month" ? "上个月" : "上一周（Alt+Shift+,）", () => this.calNav(-1));
     const label = bar.createDiv({ cls: "zb-nav-label" });
-    this.iconBtn(bar, "zb-nav", "chevron-right", this.calMode === "month" ? "下个月" : "下一周（Alt+Shift+.）", () => {
-      if (this.calMode === "month") this.monthRef = this.monthRef.clone().add(1, "months");
-      else this.weekRef = this.weekRef.clone().add(7, "days");
-      this.refresh();
-    });
+    this.iconBtn(bar, "zb-nav", "chevron-right", this.calMode === "month" ? "下个月" : "下一周（Alt+Shift+.）", () => this.calNav(1));
     this.iconBtn(bar, "zb-today-btn", "locate", (this.calMode === "month" ? "回到本月" : "回到本周") + "（Alt+Shift+/）", () => this.backThisWeek());
 
     // 按日期分组所有任务
@@ -587,6 +621,7 @@ export class XingzhiView extends ItemView {
 
     const showWn = this.plugin.settings.showWeekNumbers && this.calMode === "month";
     const grid = host.createDiv({ cls: "zb-cal" + (this.calMode === "week" ? " zb-cal--week" : "") + (showWn ? " zb-cal--wn" : "") });
+    this.attachCalSwipe(grid); // 移动端横向滑动翻页（桌面端内部直接返回）
     if (showWn) grid.createDiv({ cls: "zb-cal-wd zb-cal-wn-hd", text: "周" });
     for (const wd of ["一", "二", "三", "四", "五", "六", "日"]) grid.createDiv({ cls: "zb-cal-wd", text: wd });
     const todayStr = fmtDate(new Date());
@@ -616,7 +651,10 @@ export class XingzhiView extends ItemView {
         const p = badge.createSpan({ cls: "zb-pill is-done", text: String(doneN) });
         p.setAttr("title", "\u5B8C\u6210\uFF1A" + names(tasks.filter((tk) => tk.checked)));
       }
-      cell.addEventListener("click", () => { this.selectedDate = ds; this.refresh(); void this.openOrCreateDate(ds); });
+      cell.addEventListener("click", () => {
+        if (Date.now() - this.calSwipeSuppress < 500) return; // 滑动翻页抬起后的合成 click 不点选日期
+        this.selectedDate = ds; this.refresh(); void this.openOrCreateDate(ds);
+      });
     };
 
     if (this.calMode === "month") {
