@@ -23,16 +23,18 @@
 .zb-sub-gap { margin-top: 14px; }
 .zb-task { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); }
 .zb-task.is-done .zb-body { text-decoration: line-through; color: var(--text-faint); }
-/* 移动端左滑操作：内容层平移，操作区固定在行右缘（宽度与视图 SWIPE_W=168 同步，容纳三按钮） */
+/* 移动端左滑操作：上层卡片跟手移开、垫底按钮原地露出（宽度与视图 SWIPE_W=168 同步，容纳三按钮） */
 .zb-task { position: relative; overflow: hidden; }
 .is-mobile .zb-task { padding: 0; touch-action: pan-y; }
-.zb-task-inner { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; transition: transform .18s ease; }
-.zb-swipe { position: absolute; top: 0; right: 0; bottom: 0; width: 168px; display: flex; justify-content: flex-end; transform: translateX(100%); transition: transform .18s ease; }
-.zb-task.zb-swipe-open .zb-swipe { transform: translateX(0); }
+.zb-task-inner { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; background: var(--background-secondary); transition: transform .18s ease; }
+.zb-swipe { position: absolute; top: 0; right: 0; bottom: 0; width: 168px; display: flex; justify-content: flex-end; }
+/* 未锁定滑开的行：露出的按钮只是预告，不可点击；锁定（zb-swipe-open）后才有操作 */
+.is-mobile .zb-task:not(.zb-swipe-open) .zb-swipe { pointer-events: none; }
 .zb-swipe-btn { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: rgb(255, 255, 255); font-size: 11px; }
 .zb-swipe-btn.is-ok { background: rgb(56, 148, 96); }
 .zb-swipe-btn.is-nav { background: rgb(112, 122, 138); }
 .zb-swipe-btn.is-danger { background: rgb(224, 82, 82); }
+.zb-swipe-btn.is-waiting { background: rgb(150, 150, 158); }
 .zb-swipe-btn:active { filter: brightness(.85); }
 .zb-swipe-btn .zb-i { width: 18px; height: 18px; }
 

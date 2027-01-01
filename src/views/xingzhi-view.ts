@@ -307,35 +307,44 @@ export class XingzhiView extends ItemView {
     moreBtn.addEventListener("click", (e) => e.stopPropagation());
   }
 
-  // 移动端左滑手势：横向位移确认后内容层跟手平移露出操作区，松手按方向吸附；
-  // 先纵向拖动判定为滚动立即让位，轻点已展开的行也可收起
+  // 移动端左滑手势：上层卡片跟手左移、原地露出垫底操作按钮，松手按方向吸附；
+  // 先纵向拖动判定为滚动立即让位；未锁定前露出的按钮不可点，轻点已展开的行可收起
   private attachRowSwipe(row: HTMLElement, inner: HTMLElement, t: Task): void {
     const actions = row.createDiv({ cls: "zb-swipe" });
     actions.addEventListener("pointerdown", (e) => e.stopPropagation()); // 操作区内按下不启动行拖拽
+    actions.addEventListener("click", (e) => { if (e.target === actions) this.closeSwipes(); }); // 点露出的空白预留区同样收起
     // 操作区预留三个按钮位（当前只放删除，靠右对齐）
-    let armedAt = 0;
+    // 删除三段式：锁定露出 → 灰色确认提示期（点击无效）→ 变红后可点执行；
+    // 两点式已足够防误触，并绕开移动端模态框被抽屉遮挡的历史问题
+    let phase = 0, t1 = 0, t2 = 0;
     const del = this.swipeBtn(actions, "trash", "删除", async () => {
-      // 两步轻点确认：滑开+两点已足够防误触，且绕开移动端模态框被抽屉遮挡的历史问题
-      const now = Date.now();
-      if (now - armedAt < 3000) {
-        armedAt = 0;
+      if (!row.hasClass("zb-swipe-open")) return; // 未锁定滑开时按钮不可操作
+      if (phase === 1) return; // 灰色提示期间点击无效
+      if (phase === 2) {
         this.closeSwipes();
         await this.plugin.writer.remove(t);
         return;
       }
-      armedAt = now;
-      setIcon(del.el, "x");
-      del.label.setText("确认");
-      new Notice("再点一次以确认删除", 2500);
-      const reset = () => {
-        if (armedAt !== now) return;
-        armedAt = 0;
-        setIcon(del.el, "trash");
-        del.label.setText("删除");
-      };
-      window.setTimeout(reset, 3100);
-      this.swipeArmReset = reset;
+      phase = 1;
+      del.el.addClass("is-waiting");
+      del.label.setText("确认…");
+      new Notice("提示消失后点红色按钮确认删除", 2500);
+      t1 = window.setTimeout(() => {
+        if (phase !== 1) return;
+        phase = 2;
+        del.el.removeClass("is-waiting");
+        del.label.setText("确认删除");
+        t2 = window.setTimeout(armReset, 4000);
+      }, 2500);
+      this.swipeArmReset = armReset;
     }, "is-danger");
+    const armReset = () => {
+      window.clearTimeout(t1); window.clearTimeout(t2);
+      phase = 0;
+      del.el.removeClass("is-waiting");
+      del.label.setText("删除");
+      this.swipeArmReset = undefined;
+    };
 
     const W = XingzhiView.SWIPE_W;
     let sx = 0, sy = 0, base = 0, dragging = false, decided = false;
@@ -344,29 +353,26 @@ export class XingzhiView extends ItemView {
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
       base = this.swipeRowEl === row ? -W : 0;
       inner.setCssStyles({ transition: "none" });
-      actions.setCssStyles({ transition: "none" });
     });
     row.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!decided) {
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragging = false; inner.setCssStyles({ transition: "" }); actions.setCssStyles({ transition: "" }); return; }
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragging = false; inner.setCssStyles({ transition: "" }); return; }
         if (Math.abs(dx) < 6) return;
         decided = true;
       }
-      // 操作按钮跟手滑入：滑动过程中就能看到
+      // 露出式：只有上层卡片跟手左移，垫底按钮原地不动，起步即露出删除
       const x = Math.max(-W, Math.min(0, base + dx));
       inner.setCssStyles({ transform: "translateX(" + x + "px)" });
-      actions.setCssStyles({ transform: "translateX(" + (W + x) + "px)" });
     });
     const finish = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
       const x = base + (e.clientX - sx);
       inner.setCssStyles({ transition: "" });
-      actions.setCssStyles({ transition: "", transform: "" });
       if (decided) {
-        // 锁定阈值：约任务项长度的 1/3（不超过操作区总宽）
+        // 锁定阈值：约任务项长度的 1/3（不超过操作区总宽），锁定后按钮才可点
         const thr = Math.min(W, Math.max(40, row.clientWidth / 3));
         const open = x <= -thr;
         this.setRowSwipe(row, inner, open);
@@ -379,7 +385,6 @@ export class XingzhiView extends ItemView {
     row.addEventListener("pointercancel", () => {
       dragging = false;
       inner.setCssStyles({ transition: "" });
-      actions.setCssStyles({ transition: "", transform: "" });
       this.setRowSwipe(row, inner, this.swipeRowEl === row);
     });
   }
