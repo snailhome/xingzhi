@@ -32,6 +32,16 @@ export class TaskIndex {
     this.emit();
   }
 
+  // 已有日记的日期集合：从已扫描文件名提取 YYYY-MM-DD，含没有任何任务的空日记
+  diaryDates(): Set<string> {
+    const s = new Set<string>();
+    for (const p of this.byPath.keys()) {
+      const m = p.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) s.add(m[1]);
+    }
+    return s;
+  }
+
   async scanFile(f: TFile) {
     try {
       const content = await this.vault.cachedRead(f);

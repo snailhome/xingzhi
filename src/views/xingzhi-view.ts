@@ -590,12 +590,14 @@ export class XingzhiView extends ItemView {
     if (showWn) grid.createDiv({ cls: "zb-cal-wd zb-cal-wn-hd", text: "周" });
     for (const wd of ["一", "二", "三", "四", "五", "六", "日"]) grid.createDiv({ cls: "zb-cal-wd", text: wd });
     const todayStr = fmtDate(new Date());
+    const diarySet = this.plugin.index.diaryDates();
 
     // 单个日期格（月/周共用）
     const renderDay = (ds: string) => {
       const cell = grid.createDiv({ cls: "zb-cal-cell" });
       if (ds === todayStr) cell.addClass("is-today");
       if (ds === this.selectedDate) cell.addClass("is-sel");
+      cell.addClass(diarySet.has(ds) ? "has-diary" : "no-diary");
       cell.createDiv({ cls: "zb-cal-day", text: ds.slice(8) });
       const tasks = byDate.get(ds) || [];
       const openN = tasks.filter((t) => !t.checked).length;

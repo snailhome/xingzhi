@@ -55,6 +55,9 @@
 .zb-cal-wd { text-align: center; font-size: 11px; color: var(--text-faint); padding: 2px 0; }
 .zb-cal-cell { height: 46px; overflow: hidden; container-type: inline-size; border-radius: 8px; background: var(--background-secondary); padding: 3px 4px; cursor: pointer; border: 1px solid transparent; display: flex; flex-direction: column; gap: 2px; }
 .zb-cal-cell.is-blank { background: transparent; cursor: default; }
+/* 有日记的日子保持凸起底色与正常字色；无日记的日子底色融入面板、日期淡化（须在 is-sel 规则前，选中态覆盖回主题色） */
+.zb-cal-cell.no-diary { background: transparent; }
+.zb-cal-cell.no-diary .zb-cal-day { color: var(--text-faint); font-weight: 400; }
 .zb-cal-cell:hover { border-color: var(--background-modifier-border); }
 .zb-cal-cell.is-today { border-color: var(--interactive-accent); }
 .zb-cal-cell.is-sel { background: var(--interactive-accent); }
