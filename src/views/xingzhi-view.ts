@@ -3,7 +3,7 @@
 import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
 import type { Moment } from "moment";
 import { setIcon } from "../icons";
-import { zbConfirm, ZbTipsModal } from "../dialogs";
+import { zbConfirm } from "../dialogs";
 
 // Obsidian 内置 moment：命名空间导入在 esModuleInterop 下丢失调用签名，这里按实际用法补齐类型
 interface MomentFactory {
@@ -120,11 +120,12 @@ export class XingzhiView extends ItemView {
     this.panelEl = root.createDiv({ cls: "zb-panel" });
     this.renderPanel();
 
-    // 面板左下角常驻 "?" 技巧入口（v1.2.31）：点击弹操作技巧一览模态框；桌面端底边与技巧浮条同口径避让状态栏
+    // 面板左下角常驻 "?" 技巧入口（v1.2.31；v1.2.34 改为触发底部提示条）：点击在右栏面板下方浮现操作技巧提示，
+    // 与不定时轮播同款浮条（可"换一条"），不再弹大模态框——顺带规避移动端模态框被右栏抽屉遮挡导致"点了没反应"
     const help = root.createDiv({ cls: "zb-help" });
     setIcon(help, "help-circle");
     help.setAttr("title", TIPS_TITLE + "（点击查看）");
-    this.bindTap(help, () => new ZbTipsModal(this.app, TIPS, TIPS_TITLE).open());
+    this.bindTap(help, () => { this.showTip(); });
     this.helpEl = help;
     if (!Platform.isMobileApp) help.setCssStyles({ bottom: this.bottomClear() + "px" });
   }
@@ -412,6 +413,7 @@ export class XingzhiView extends ItemView {
         inner.setCssStyles({ transform: "" });
         inner.removeClass("zb-row-lit");
       }
+      try { row.setPointerCapture(e.pointerId); } catch { /* 捕获失败降级到隐式捕获 */ }
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
       base = this.swipeRowEl === row ? -W : 0;
       thr = Math.min(W, Math.max(40, row.clientWidth / 3)); // 锁定阈值：约任务项 1/3 宽，按下时取一次
@@ -433,6 +435,7 @@ export class XingzhiView extends ItemView {
     const finish = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
+      try { if (row.hasPointerCapture(e.pointerId)) row.releasePointerCapture(e.pointerId); } catch { /* 已自动释放 */ }
       const x = base + (e.clientX - sx);
       inner.setCssStyles({ transition: "" });
       inner.removeClass("zb-row-lit"); // 到位亮灯只是过程提示，松手即熄
@@ -446,8 +449,9 @@ export class XingzhiView extends ItemView {
       }
     };
     row.addEventListener("pointerup", finish);
-    row.addEventListener("pointercancel", () => {
+    row.addEventListener("pointercancel", (e) => {
       dragging = false;
+      try { if (row.hasPointerCapture(e.pointerId)) row.releasePointerCapture(e.pointerId); } catch { /* 已自动释放 */ }
       inner.setCssStyles({ transition: "" });
       inner.removeClass("zb-row-lit");
       this.setRowSwipe(row, inner, this.swipeRowEl === row);

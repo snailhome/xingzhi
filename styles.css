@@ -265,17 +265,11 @@
 .is-mobile .zb-tip { position: static; flex: none; }
 
 /* —— 面板左下角 "?" 技巧入口（v1.2.31）：点击弹技巧一览 —— */
-.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); color: var(--text-muted); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); }
+.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); color: var(--text-muted); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .zb-help:hover { color: var(--text-accent); border-color: var(--text-muted); }
 .zb-help .zb-i { width: 15px; height: 15px; }
 /* 移动端：absolute 在滚动容器里会沉到内容末尾，改 flex 末项 + sticky bottom——滚动中常驻左下不消失 */
 .is-mobile .zb-help { position: sticky; bottom: 10px; align-self: flex-start; margin-top: auto; flex: none; }
-
-/* —— 技巧一览模态框（v1.2.31）：OB 主题 Modal，编号列表内部滚动 —— */
-.zb-tipmodal h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
-.zb-tipmodal-list { display: flex; flex-direction: column; gap: 10px; max-height: min(58vh, 520px); overflow-y: auto; padding-right: 6px; }
-.zb-tipmodal-item { display: flex; gap: 10px; font-size: 13px; line-height: 1.6; color: var(--text-normal); }
-.zb-tipmodal-no { flex: none; min-width: 18px; text-align: right; color: var(--text-faint); font-size: 11px; padding-top: 3px; }
 
 /* —— 下拉胶囊（v1.2.31，用户要求）：完成页标签/统计页属性下拉，移动端原生观感突兀，
    改与日期控件同风格的胶囊 + 尾部自绘 v 箭头；弹层仍走系统原生 select —— */
@@ -314,3 +308,7 @@
   box-shadow: var(--shadow-m, 0 6px 24px rgba(0,0,0,.28));
 }
 .notice.zb-tnotice.notice-body { color: var(--text-normal); }
+
+/* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
+   与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */
+.zb-stats-form .zb-date-input, .zb-selpill .zb-select { height: 2em; box-sizing: border-box; }
