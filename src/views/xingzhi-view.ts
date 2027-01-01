@@ -559,7 +559,32 @@ export class XingzhiView extends ItemView {
   private calNav(delta: number) {
     if (this.calMode === "month") this.monthRef = this.monthRef.clone().add(delta, "months");
     else this.weekRef = this.weekRef.clone().add(delta * 7, "days");
+    this.syncListToCalRange();
     this.refresh();
+  }
+
+  // 日历换周/换月（翻页或切模式）后，下方任务列表自动切近该时段第一篇日记；
+  // 时段内无日记则落到时段首日（周一或当月 1 日），列表自然放空（v1.2.21，用户要求）
+  private syncListToCalRange() {
+    const diarySet = this.plugin.index.diaryDates();
+    let start: Moment;
+    let endStr: string;
+    if (this.calMode === "month") {
+      start = this.monthRef.clone().startOf("month");
+      endStr = this.monthRef.clone().endOf("month").format("YYYY-MM-DD");
+    } else {
+      const d0 = this.weekRef.day();
+      start = this.weekRef.clone().subtract(d0 === 0 ? 6 : d0 - 1, "days");
+      endStr = start.clone().add(6, "days").format("YYYY-MM-DD");
+    }
+    const startStr = start.format("YYYY-MM-DD");
+    let hit = startStr;
+    for (let d = start.clone(); ; d.add(1, "days")) {
+      const ds = d.format("YYYY-MM-DD");
+      if (diarySet.has(ds)) { hit = ds; break; }
+      if (ds >= endStr) break; // 无日记：保持时段首日，列表显示为空
+    }
+    this.selectedDate = hit;
   }
 
   // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月（attachHSwipe 通用实现）。
@@ -609,6 +634,7 @@ export class XingzhiView extends ItemView {
       b.addEventListener("click", () => {
         this.calMode = mode;
         if (mode === "week") this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
+        this.syncListToCalRange();
         this.refresh();
       });
     }
