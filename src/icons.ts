@@ -26,8 +26,8 @@ const INNER: Record<string, string> = {
   "chevron-down": '<path d="m6 9 6 6 6-6"/>',
   "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
   // 品牌图标「艮 ☶」：上实爻、下两虚爻（山卦），与「时止则止」卦辞同源
-  // 三条爻线尽量撑满 24 框高（y=3/12/21），使标记视觉高度不低于标题字号
-  "gen": '<path d="M3 3h18M3 12h6.5M14.5 12h6.5M3 21h6.5M14.5 21h6.5" stroke-width="2.4"/>',
+  // 三条爻线撑满 24 框（y=2/12/22，含描边几乎触顶触底），使标记在与标题同高(1em)时墨迹高度即等于标题字号
+  "gen": '<path d="M3 2h18M3 12h6.5M14.5 12h6.5M3 22h6.5M14.5 22h6.5" stroke-width="2.4"/>',
 };
 
 // Obsidian addIcon 版本（viewBox 0 0 100 100，实心矩形，ribbon 与视图页签用）：同为艮 ☶ 上实下两虚
