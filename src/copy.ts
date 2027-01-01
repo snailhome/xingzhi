@@ -11,6 +11,7 @@ export const QUOTE = "时止则止，时行则行，动静不失其时。——�
 export const AUTHOR = "蜗牛🐌";
 
 // 操作技巧提示库：每则不超过两行，浮条随机轮播（功能 / 界面 / 热键 / 移动端）
+export const TIPS_TITLE = "操作技巧";
 export const TIPS: string[] = [
   "像「明天上午9点提醒我开会 #工作 时长:: 1h」这样写一句，回车即录入，Shift+回车换行。",
   "日记即数据：任务以 Markdown 任务行存在日记 YYYY-MM-DD.md 里，不装插件也完整可读可编。",

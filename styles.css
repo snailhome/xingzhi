@@ -253,7 +253,7 @@
 .zb-set-title { display: flex; align-items: flex-end; gap: 6px; }
 
 /* —— 操作技巧提示浮条（v1.2.23）：贴面板底部，最多两行 —— */
-.zb-tip { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
+.zb-tip { position: absolute; left: 50px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
 .zb-tip-ico { flex: none; color: var(--interactive-accent); }
 .zb-tip-ico .zb-i { width: 15px; height: 15px; }
 .zb-tip-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
@@ -261,8 +261,28 @@
 .zb-tip-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .zb-tip-btn .zb-i { width: 14px; height: 14px; }
 /* 移动端：抽屉容器带 transform，fixed 会退化相对抽屉定位、落到顶部 chrome 下被压住；
-   改为 .zb-root（flex 纵向）的末项，用 margin-top:auto 顶到面板内容底部，天然避开窗口级 chrome */
-.is-mobile .zb-tip { position: static; margin-top: auto; flex: none; }
+   改正常流，贴底由 "?" 按钮（flex 末项 + margin-top:auto + sticky）承担，技巧条排在它上方 */
+.is-mobile .zb-tip { position: static; flex: none; }
+
+/* —— 面板左下角 "?" 技巧入口（v1.2.31）：点击弹技巧一览 —— */
+.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); color: var(--text-muted); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); }
+.zb-help:hover { color: var(--text-accent); border-color: var(--text-muted); }
+.zb-help .zb-i { width: 15px; height: 15px; }
+/* 移动端：absolute 在滚动容器里会沉到内容末尾，改 flex 末项 + sticky bottom——滚动中常驻左下不消失 */
+.is-mobile .zb-help { position: sticky; bottom: 10px; align-self: flex-start; margin-top: auto; flex: none; }
+
+/* —— 技巧一览模态框（v1.2.31）：OB 主题 Modal，编号列表内部滚动 —— */
+.zb-tipmodal h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.zb-tipmodal-list { display: flex; flex-direction: column; gap: 10px; max-height: min(58vh, 520px); overflow-y: auto; padding-right: 6px; }
+.zb-tipmodal-item { display: flex; gap: 10px; font-size: 13px; line-height: 1.6; color: var(--text-normal); }
+.zb-tipmodal-no { flex: none; min-width: 18px; text-align: right; color: var(--text-faint); font-size: 11px; padding-top: 3px; }
+
+/* —— 下拉胶囊（v1.2.31，用户要求）：完成页标签/统计页属性下拉，移动端原生观感突兀，
+   改与日期控件同风格的胶囊 + 尾部自绘 v 箭头；弹层仍走系统原生 select —— */
+.zb-selpill { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.zb-selpill .zb-select { -webkit-appearance: none; appearance: none; border-radius: 999px; padding: 2px 24px 2px 10px; max-width: 190px; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.zb-selpill .zb-sel-caret { position: absolute; right: 7px; display: flex; align-items: center; color: var(--text-muted); pointer-events: none; }
+.zb-selpill .zb-sel-caret .zb-i { width: 13px; height: 13px; }
 
 /* —— 横滑到位边缘提示（v1.2.30）—— */
 /* 拖拽幅度越过翻页阈值时，面板对应侧边缘点亮（左滑亮左缘、右滑亮右缘），回落或松手即灭。

@@ -3,7 +3,7 @@
 import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
 import type { Moment } from "moment";
 import { setIcon } from "../icons";
-import { zbConfirm } from "../dialogs";
+import { zbConfirm, ZbTipsModal } from "../dialogs";
 
 // Obsidian 内置 moment：命名空间导入在 esModuleInterop 下丢失调用签名，这里按实际用法补齐类型
 interface MomentFactory {
@@ -12,7 +12,7 @@ interface MomentFactory {
 }
 const moment = obsidianMoment as unknown as MomentFactory;
 import type XingzhiPlugin from "../main";
-import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, VIEW_SUBTITLE } from "../copy";
+import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, TIPS_TITLE, VIEW_SUBTITLE } from "../copy";
 import { fmtDate, parseNatural } from "../nl-date";
 import type { Task } from "../parser";
 import { countTags, sumField, fmtMinutes, isoWeek } from "../stats";
@@ -51,6 +51,7 @@ export class XingzhiView extends ItemView {
   private tipEl?: HTMLElement;
   private lastTip = -1;
   private boundaryNotice?: Notice; // 边界/尽头轻提示，滑动开始时清掉，避免残留到下一次手势过程中
+  private helpEl?: HTMLElement; // 面板左下角常驻 "?" 技巧入口
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -116,6 +117,21 @@ export class XingzhiView extends ItemView {
 
     this.panelEl = root.createDiv({ cls: "zb-panel" });
     this.renderPanel();
+
+    // 面板左下角常驻 "?" 技巧入口（v1.2.31）：点击弹操作技巧一览模态框；桌面端底边与技巧浮条同口径避让状态栏
+    const help = root.createDiv({ cls: "zb-help" });
+    setIcon(help, "help-circle");
+    help.setAttr("title", TIPS_TITLE + "（点击查看）");
+    this.bindTap(help, () => new ZbTipsModal(this.app, TIPS, TIPS_TITLE).open());
+    this.helpEl = help;
+    if (!Platform.isMobileApp) help.setCssStyles({ bottom: this.bottomClear() + "px" });
+  }
+
+  // 桌面端贴底浮元素距面板底的净高：基础 10px，整窗状态栏可见时抬高避让（移动端 sticky 不受影响，返回默认即可）
+  private bottomClear(): number {
+    if (Platform.isMobileApp) return 10;
+    const sb = document.querySelector<HTMLElement>(".status-bar");
+    return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
   private iconBtn(parent: HTMLElement, cls: string, icon: string, tip: string, onClick: () => void): HTMLButtonElement {
@@ -129,6 +145,16 @@ export class XingzhiView extends ItemView {
     const o = sel.createEl("option", { text, value });
     sel.appendChild(o);
     return o;
+  }
+
+  // 下拉胶囊（v1.2.31，用户要求与日期控件同风格）：隐藏原生 select 默认外观，套胶囊边框 + 自绘尾部下箭头；
+  // 选项弹层仍走系统原生，移动端表现可靠
+  private selPill(parent: HTMLElement): HTMLSelectElement {
+    const wrap = parent.createDiv({ cls: "zb-selpill" });
+    const sel = wrap.createEl("select", { cls: "zb-select" });
+    const caret = wrap.createDiv({ cls: "zb-sel-caret" });
+    setIcon(caret, "chevron-down");
+    return sel;
   }
 
   // 输入框默认两行，随内容自适应高度，最多展开到 6 行
@@ -532,6 +558,7 @@ export class XingzhiView extends ItemView {
     this.lastTip = idx;
     this.hideTip();
     const bar = this.contentEl.createDiv({ cls: "zb-tip" });
+    this.helpEl?.before(bar); // 移动端 flex 末项顺序：技巧条排在 "?" 按钮上方
     const ico = bar.createDiv({ cls: "zb-tip-ico" });
     setIcon(ico, "bulb");
     bar.createDiv({ cls: "zb-tip-text", text: TIPS[idx] });
@@ -543,12 +570,11 @@ export class XingzhiView extends ItemView {
     setIcon(close, "x");
     close.setAttr("title", "关闭本次提示");
     this.bindTap(close, () => { this.hideTip(); this.scheduleTip(60000, 240000); });
-    // 桌面端浮条 absolute 贴面板底，右栏 leaf 底与整窗状态栏重叠时抬高 bottom 避让（状态栏隐藏则维持 CSS 默认）；
-    // 移动端已改 static flex 末项、bottom 无效，无需处理
+    // 桌面端浮条 absolute 贴面板底，与 "?" 按钮一起按状态栏可见高度抬高避让（移动端两元素为流内/sticky，bottom 无效）
     if (!Platform.isMobileApp) {
-      const sb = document.querySelector<HTMLElement>(".status-bar");
-      const sbH = sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0;
-      if (sbH > 0) bar.setCssStyles({ bottom: `${10 + sbH}px` });
+      const b = this.bottomClear() + "px";
+      bar.setCssStyles({ bottom: b });
+      this.helpEl?.setCssStyles({ bottom: b });
     }
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
@@ -896,7 +922,7 @@ export class XingzhiView extends ItemView {
 
     host.createDiv({ cls: "zb-sub zb-sub-gap", text: "属性求和（如 加班时长:: 2h）" });
     const form = host.createDiv({ cls: "zb-stats-form" });
-    const keySel = form.createEl("select", { cls: "zb-select" });
+    const keySel = this.selPill(form);
     const go = form.createEl("button", { cls: "zb-ibtn zb-go", attr: { title: "重新求和" } });
     setIcon(go, "sigma");
     const result = host.createDiv({ cls: "zb-stats-result" });
@@ -946,7 +972,7 @@ export class XingzhiView extends ItemView {
     from.value = this.doneFrom;
     const to = form.createEl("input", { cls: "zb-date-input", type: "date" });
     to.value = this.doneTo;
-    const tagSel = form.createEl("select", { cls: "zb-select" });
+    const tagSel = this.selPill(form);
     this.addOption(tagSel, "全部标签", "");
     for (const s of countTags(this.plugin.index.allTasks())) {
       const o = this.addOption(tagSel, "#" + s.tag + " (" + s.done + ")", s.tag);

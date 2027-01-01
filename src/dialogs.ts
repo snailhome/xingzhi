@@ -54,3 +54,23 @@ export function zbConfirm(app: App, title: string, body: string): Promise<boolea
     m.open();
   });
 }
+
+// 操作技巧一览模态框（v1.2.31）：面板左下角 "?" 点开，编号列出全部技巧，长列表内部滚动
+export class ZbTipsModal extends Modal {
+  constructor(app: App, private tips: string[], private title: string) { super(app); }
+
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.addClass("zb-tipmodal");
+    contentEl.createEl("h3", { text: this.title });
+    const list = contentEl.createDiv({ cls: "zb-tipmodal-list" });
+    this.tips.forEach((t, i) => {
+      const row = list.createDiv({ cls: "zb-tipmodal-item" });
+      row.createSpan({ cls: "zb-tipmodal-no", text: String(i + 1) });
+      row.createSpan({ cls: "zb-tipmodal-text", text: t });
+    });
+  }
+
+  onClose() { this.contentEl.empty(); }
+}
