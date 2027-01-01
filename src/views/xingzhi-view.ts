@@ -1,4 +1,4 @@
-// 行止主视图：Memo 风格 —— 顶部智能录入 + 今日/日历/统计/已完成 四个页签
+// 行止主视图：Memo 风格 —— 顶部智能录入 + 待办/日历/统计/完成 四个页签
 
 import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
 import type { Moment } from "moment";
@@ -87,10 +87,10 @@ export class XingzhiView extends ItemView {
 
     const tabs = root.createDiv({ cls: "zb-tabs" });
     const tabDefs: { id: TabId; label: string; icon: string; key: string }[] = [
-      { id: "today", label: "今日待办", icon: "square-check", key: "Alt+T" },
+      { id: "today", label: "待办", icon: "square-check", key: "Alt+T" },
       { id: "calendar", label: "日历", icon: "calendar", key: "Alt+C" },
       { id: "stats", label: "统计", icon: "chart", key: "Alt+S" },
-      { id: "done", label: "已完成", icon: "circle-check", key: "Alt+D" },
+      { id: "done", label: "完成", icon: "circle-check", key: "Alt+D" },
     ];
     for (const def of tabDefs) {
       const btn = tabs.createDiv({ cls: "zb-tab" });

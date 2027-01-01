@@ -56,10 +56,10 @@ export default class XingzhiPlugin extends Plugin {
     this.addCommand({ id: "next-day", name: "下一篇日记", callback: () => this.withView((v) => v.navDay(1)) });
     this.addCommand({ id: "prev-week", name: "上一周", callback: () => this.withView((v) => v.navWeek(-1)) });
     this.addCommand({ id: "back-today", name: "回到今天", callback: () => this.withView((v) => v.backToday()) });
-    this.addCommand({ id: "switch-today", name: "切到今日待办", callback: () => this.withView((v) => v.goTab("today")) });
+    this.addCommand({ id: "switch-today", name: "切到待办", callback: () => this.withView((v) => v.goTab("today")) });
     this.addCommand({ id: "switch-calendar", name: "切到日历", callback: () => this.withView((v) => v.goTab("calendar")) });
     this.addCommand({ id: "switch-stats", name: "切到统计", callback: () => this.withView((v) => v.goTab("stats")) });
-    this.addCommand({ id: "switch-done", name: "切到已完成", callback: () => this.withView((v) => v.goTab("done")) });
+    this.addCommand({ id: "switch-done", name: "切到完成", callback: () => this.withView((v) => v.goTab("done")) });
     this.addCommand({ id: "back-week", name: "回到本周/本月", callback: () => this.withView((v) => v.backThisWeek()) });
     this.addCommand({ id: "next-week", name: "下一周", callback: () => this.withView((v) => v.navWeek(1)) });
     this.addSettingTab(new XingzhiSettingTab(this.app, this));
