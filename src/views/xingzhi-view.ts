@@ -252,7 +252,7 @@ export class XingzhiView extends ItemView {
     for (const t of [...open, ...done]) this.renderTaskRow(host, t);
   }
 
-  private static readonly SWIPE_W = 112; // 左滑操作区宽度（px），与 styles.css 的 .zb-swipe 保持一致
+  private static readonly SWIPE_W = 168; // 左滑操作区宽度（px），与 styles.css 的 .zb-swipe 保持一致
 
   private renderTaskRow(host: HTMLElement, t: Task, sel?: { checked: boolean; onToggle: (on: boolean) => void }) {
     const row = host.createDiv({ cls: "zb-task" + (t.checked ? " is-done" : "") });
@@ -310,18 +310,27 @@ export class XingzhiView extends ItemView {
   // 先纵向拖动判定为滚动立即让位，轻点已展开的行也可收起
   private attachRowSwipe(row: HTMLElement, inner: HTMLElement, t: Task): void {
     const actions = row.createDiv({ cls: "zb-swipe" });
-    const btn = actions.createDiv({ cls: "zb-swipe-btn is-danger" });
-    setIcon(btn, "trash");
-    btn.createSpan({ cls: "zb-swipe-label", text: "删除" });
-    const doDelete = async () => {
+    actions.addEventListener("pointerdown", (e) => e.stopPropagation()); // 操作区内按下不启动行拖拽
+    // 三按钮操作区（宽度均分）：完成/回待办、定位日记、删除
+    this.swipeBtn(actions, t.checked ? "square-check" : "circle-check", t.checked ? "回待办" : "完成", async () => {
+      this.closeSwipes();
+      await this.plugin.writer.toggle(t, !t.checked);
+      const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
+      if (f instanceof TFile) await this.plugin.index.forceScan(f);
+      this.plugin.refreshViews();
+      this.plugin.reminders.check();
+      new Notice(t.checked ? "已转回待办" : "已完成", 2500);
+    }, "is-ok");
+    this.swipeBtn(actions, "external-link", "定位", async () => {
+      this.closeSwipes();
+      await this.openAndReveal(t);
+    }, "is-nav");
+    this.swipeBtn(actions, "trash", "删除", async () => {
       this.closeSwipes();
       const ok = await zbConfirm(this.app, "删除任务", "确定删除这条任务？\n" + t.raw.trim());
       if (!ok) return;
       await this.plugin.writer.remove(t);
-      this.plugin.refreshViews();
-    };
-    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    this.bindTap(btn, () => { void doDelete(); });
+    }, "is-danger");
 
     const W = XingzhiView.SWIPE_W;
     let sx = 0, sy = 0, base = 0, dragging = false, decided = false;
@@ -361,6 +370,26 @@ export class XingzhiView extends ItemView {
       inner.setCssStyles({ transition: "" });
       this.setRowSwipe(row, inner, this.swipeRowEl === row);
     });
+  }
+
+  // 左滑操作按钮：pointerup 轻点 + click 双通道触发，700ms 内去重，异常可见化提示
+  private swipeBtn(parent: HTMLElement, icon: string, label: string, act: () => Promise<void>, cls: string): void {
+    const btn = parent.createDiv({ cls: "zb-swipe-btn " + cls });
+    setIcon(btn, icon);
+    btn.createSpan({ cls: "zb-swipe-label", text: label });
+    let last = 0;
+    const run = () => {
+      const now = Date.now();
+      if (now - last < 700) return;
+      last = now;
+      void act().catch((err) => { new Notice("操作失败：" + (err instanceof Error ? err.message : String(err)), 6000); });
+    };
+    let sx = 0, sy = 0, st = 0;
+    btn.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
+    btn.addEventListener("pointerup", (e) => {
+      if (Date.now() - st < 800 && Math.abs(e.clientX - sx) < 15 && Math.abs(e.clientY - sy) < 15) run();
+    });
+    btn.addEventListener("click", (e) => { e.stopPropagation(); run(); });
   }
 
   private setRowSwipe(row: HTMLElement, inner: HTMLElement, open: boolean): void {
