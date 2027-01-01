@@ -140,16 +140,15 @@ export class XingzhiView extends ItemView {
   }
 
   // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色/描边+主题强调色，替代默认深色气泡。
-  // 信息图标 inline 嵌进正文节点、与文字同行流式排列（减少纵向空间浪费），并加微光边框（CSS）；
-  // 淡出时补一段滑出动画（覆盖 hide，滑出结束再移除节点）。
+  // 信息图标作为 noticeEl 的首个 flex 子项与正文并排（根节点强制 flex-direction:row，见 CSS），
+  // 微光边框 + 滑入/滑出动画（覆盖 hide，滑出结束再移除节点）。
   private notice(msg: string, ms?: number): Notice {
     const n = new Notice(msg, ms);
     const el = n.noticeEl;
     el.addClass("zb-tnotice");
-    const target = el.querySelector(".notice-text") || el;
     const ico = el.createDiv({ cls: "zb-tnotice-ico" });
     setIcon(ico, "info");
-    target.insertBefore(ico, target.firstChild);
+    el.insertBefore(ico, el.firstChild);
     const origHide = n.hide.bind(n);
     let sliding = false;
     n.hide = () => {

@@ -305,7 +305,7 @@
    改用面板同款卡片底色 + 强调色微光边框，前置信息图标，并带滑入/滑出动画。
    选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
 .notice.zb-tnotice {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
   background-color: var(--background-secondary);
   color: var(--text-normal);
   border: 1px solid color-mix(in srgb, var(--interactive-accent) 40%, var(--background-modifier-border));
@@ -314,9 +314,11 @@
   animation: zb-tnotice-in .24s ease-out both;
 }
 .notice.zb-tnotice.zb-tnotice-out { animation: zb-tnotice-out .26s ease-in both; }
-/* 信息图标 inline 嵌在正文节点内、与文字同一行流式排列（v1.2.43，用户要求减少纵向空间浪费），随文字换行 */
-.notice.zb-tnotice .zb-tnotice-ico { display: inline-flex; vertical-align: -0.18em; margin-right: 6px; color: var(--interactive-accent); }
+/* 图标与正文并排一行（v1.2.44：核心 .notice 默认纵向 flex，须显式 flex-direction:row 才能同行）：
+   图标固定不收缩，正文容器占剩余宽度且允许内部换行 */
+.notice.zb-tnotice .zb-tnotice-ico { flex: 0 0 auto; display: inline-flex; align-items: center; color: var(--interactive-accent); }
 .notice.zb-tnotice .zb-tnotice-ico .zb-i { width: 1.15em; height: 1.15em; }
+.notice.zb-tnotice .notice-body { flex: 1 1 auto; min-width: 0; }
 @keyframes zb-tnotice-in {
   from { opacity: 0; transform: translateX(16px); }
   to { opacity: 1; transform: translateX(0); }
