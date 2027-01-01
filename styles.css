@@ -263,3 +263,10 @@
 /* 移动端：抽屉容器带 transform，fixed 会退化相对抽屉定位、落到顶部 chrome 下被压住；
    改为 .zb-root（flex 纵向）的末项，用 margin-top:auto 顶到面板内容底部，天然避开窗口级 chrome */
 .is-mobile .zb-tip { position: static; margin-top: auto; flex: none; }
+
+/* —— 横滑到位边缘提示（v1.2.30）—— */
+/* 拖拽幅度越过翻页阈值时，面板对应侧边缘点亮（左滑亮左缘、右滑亮右缘），回落或松手即灭。
+   用 .zb-root 的 inset box-shadow：滚动容器的自身阴影钉在可视边框上，不随内容滚动 */
+.zb-root { transition: box-shadow .15s ease; }
+.zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
+.zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }

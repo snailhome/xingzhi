@@ -672,11 +672,18 @@ export class XingzhiView extends ItemView {
   // 横向滑动翻页通用：touchstart 记起点，|dx|+|dy|≥10 定主轴——横向接管（拦截右栏抽屉拖拽、
   // 整块 0.35 阻尼跟手），纵向放行页面滚动；幅度不足 max(48px, 宽/5) 只回弹不翻页。
   // skip 命中则本次触摸完全不介入（如任务行让位给左滑删除）。仅移动端生效。
+  // 拖拽幅度一越过翻页阈值，面板对应侧边缘即点亮（左滑亮左侧、右滑亮右侧），回落熄灭——用户不必猜"滑到哪算到位"。
+  private setEdgeFlash(side: "l" | "r" | null) {
+    const root = this.contentEl;
+    root.toggleClass("zb-flash-l", side === "l");
+    root.toggleClass("zb-flash-r", side === "r");
+  }
   private attachHSwipe(el: HTMLElement, skip: (t: EventTarget | null) => boolean, onSwipe: (dir: 1 | -1) => void) {
     if (!Platform.isMobileApp) return;
     let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=放行
     el.addEventListener("touchstart", (e) => {
       this.boundaryNotice?.hide(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
+      this.setEdgeFlash(null);
       if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
     }, { passive: true });
@@ -689,16 +696,19 @@ export class XingzhiView extends ItemView {
       e.preventDefault();
       e.stopPropagation();
       el.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
+      const th = Math.max(48, el.clientWidth / 5);
+      this.setEdgeFlash(dx <= -th ? "l" : dx >= th ? "r" : null);
     }, { passive: false });
     const end = (e: TouchEvent) => {
       const moved = dec === 1 && e.changedTouches[0] ? e.changedTouches[0].clientX - sx : 0;
       dec = 0;
       el.setCssStyles({ transform: "" });
+      this.setEdgeFlash(null);
       if (Math.abs(moved) < Math.max(48, el.clientWidth / 5)) return;
       onSwipe(moved > 0 ? -1 : 1); // 左滑（moved<0）=下一（+1），右滑=上一（-1）；三处调用统一以此为准
     };
     el.addEventListener("touchend", end);
-    el.addEventListener("touchcancel", () => { dec = 0; el.setCssStyles({ transform: "" }); });
+    el.addEventListener("touchcancel", () => { dec = 0; el.setCssStyles({ transform: "" }); this.setEdgeFlash(null); });
   }
 
   private renderCalendar(host: HTMLElement) {
