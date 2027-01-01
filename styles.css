@@ -301,39 +301,9 @@
 .zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
 .zb-task-inner.zb-row-lit { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -16px 0 20px -14px var(--interactive-accent); }
 
-/* —— 轻提示主题化（v1.2.33 起，v1.2.41 增强）：默认深色 Notice 气泡与主题脱节、又与页面同色易漏看。
-   改用面板同款卡片底色 + ob 强调色边框/微光，前置信息图标，并带滑入/滑出动画。
-   选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
-.notice.zb-tnotice {
-  position: relative;
-  padding-left: 40px;
-  background-color: var(--background-secondary);
-  color: var(--text-normal);
-  border: 1px solid var(--interactive-accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 45%, transparent),
-              0 0 14px color-mix(in srgb, var(--interactive-accent) 32%, transparent),
-              0 6px 24px rgba(0, 0, 0, .28);
-  border-radius: 6px;
-  animation: zb-tnotice-in .24s ease-out both;
-}
-.notice.zb-tnotice.zb-tnotice-out { animation: zb-tnotice-out .26s ease-in both; }
-/* 图标与正文同行（v1.2.45：核心 .notice 是纵向 flex，会盖掉 flex-direction:row，
-   故图标改脱离文档流的绝对定位钉在左侧留白区、容器加左内边距腾位，与首行文字必然同一行，
-   不再依赖 notice 的 flex 方向；正文若换行则图标垂直居中于整段文字） */
-.notice.zb-tnotice .zb-tnotice-ico {
-  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; align-items: center; color: var(--interactive-accent);
-}
-.notice.zb-tnotice .zb-tnotice-ico .zb-i { width: 1.15em; height: 1.15em; }
-.notice.zb-tnotice .notice-body { flex: 1 1 auto; min-width: 0; }
-@keyframes zb-tnotice-in {
-  from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes zb-tnotice-out {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(16px); }
-}
+/* —— 轻提示（v1.2.46 起回归 Obsidian 原生 Notice 默认样式，撤销此前的自定义边框/微光/图标/动画）：
+   仅把内容排成「标题 + 正文」两段式，标题行加粗、与正文留一点间距，其余全部交给核心 .notice 主题 —— */
+.notice .zb-ntitle { font-weight: 600; margin-bottom: 2px; }
 
 /* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
    与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */

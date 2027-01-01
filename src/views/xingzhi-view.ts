@@ -139,24 +139,12 @@ export class XingzhiView extends ItemView {
     return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
-  // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色 + ob 强调色边框/微光，替代默认深色气泡。
-  // 信息图标作为 noticeEl 首个子节点、CSS 里绝对定位钉在左侧留白区与首行文字同行（见 styles.css，
-  // 核心 .notice 是纵向 flex，靠 flex-direction:row 会被盖掉，故用脱流的绝对定位），并带滑入/滑出动画。
+  // 轻提示统一入口：直接用 Obsidian 原生 Notice 的默认样式（不再自定义边框/图标/动画），
+  // 内容改为「标题 + 正文」两段式——首行固定标题「行止」，次行为提示文本。
   private notice(msg: string, ms?: number): Notice {
     const n = new Notice(msg, ms);
-    const el = n.noticeEl;
-    el.addClass("zb-tnotice");
-    const ico = el.createDiv({ cls: "zb-tnotice-ico" });
-    setIcon(ico, "info");
-    el.insertBefore(ico, el.firstChild);
-    const origHide = n.hide.bind(n);
-    let sliding = false;
-    n.hide = () => {
-      if (sliding) return;
-      sliding = true;
-      el.addClass("zb-tnotice-out");
-      window.setTimeout(() => { try { origHide(); } catch { /* 已被移除 */ } }, 260);
-    };
+    const title = n.noticeEl.createDiv({ cls: "zb-ntitle", text: PLUGIN_NAME });
+    n.noticeEl.insertBefore(title, n.noticeEl.firstChild);
     return n;
   }
 
