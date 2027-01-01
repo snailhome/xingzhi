@@ -592,7 +592,7 @@ export class XingzhiView extends ItemView {
   }
 
   private renderToday(host: HTMLElement) {
-    // 移动端任务列表区横向滑动：右滑=下一篇、左滑=上一篇日记（navDay 相邻跳，尽头自会 Notice）；
+    // 移动端任务列表区横向滑动：左滑=下一篇、右滑=上一篇日记（navDay 相邻跳，尽头自会 Notice）；
     // 起点落在任务行上时不介入，让位给任务行左滑删除；横向判定后优先于收右栏
     this.attachHSwipe(host, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
       this.navDay(dir);
@@ -648,7 +648,7 @@ export class XingzhiView extends ItemView {
     else this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
   }
 
-  // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月（attachHSwipe 通用实现）。
+  // 移动端日历横向滑动：左滑=下一周/月，右滑=上一周/月（attachHSwipe 通用实现）。
   // 判定为横向后立即 preventDefault + stopPropagation，抢在右栏抽屉拖拽之前，保证切换优先于收栏；
   // 松手再走一次 keepRightDrawer 兜底（第 28 条：右栏只能由区域外点击或约定手势收起）。
   private calSwipeSuppress = 0;
@@ -678,7 +678,7 @@ export class XingzhiView extends ItemView {
       dec = 0;
       el.setCssStyles({ transform: "" });
       if (Math.abs(moved) < Math.max(48, el.clientWidth / 5)) return;
-      onSwipe(moved > 0 ? 1 : -1);
+      onSwipe(moved > 0 ? -1 : 1); // 左滑（moved<0）=下一（+1），右滑=上一（-1）；三处调用统一以此为准
     };
     el.addEventListener("touchend", end);
     el.addEventListener("touchcancel", () => { dec = 0; el.setCssStyles({ transform: "" }); });
@@ -803,7 +803,7 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
-    // 日历页下方任务列表区同样横滑翻日记（右滑=下一篇、左滑=上一篇）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
+    // 日历页下方任务列表区同样横滑翻日记（左滑=下一篇、右滑=上一篇）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
     this.attachHSwipe(sec, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
       this.navDay(dir);
       this.keepRightDrawer();
