@@ -4,6 +4,7 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type XingzhiPlugin from "./main";
 import { playReminderSound } from "./reminder";
 import { AUTHOR, PLUGIN_NAME, PLUGIN_NAME_EN, QUOTE, SET_MOTTO, SLOGAN, normalizeViewTitle } from "./copy";
+import { setIcon } from "./icons";
 
 export interface XingzhiSettings {
   dailyFolder: string;        // 日记目录
@@ -47,6 +48,7 @@ export class XingzhiSettingTab extends PluginSettingTab {
     containerEl.empty();
     const headEl = containerEl.createDiv({ cls: "zb-set-head" });
     const setHeadTitle = headEl.createDiv({ cls: "zb-set-title" });
+    const brand = setHeadTitle.createSpan({ cls: "zb-brand" }); setIcon(brand, "gen");
     setHeadTitle.createSpan({ text: PLUGIN_NAME + " \u00b7 " + PLUGIN_NAME_EN });
     setHeadTitle.createSpan({ cls: "zb-ver", text: "v" + this.plugin.manifest.version });
     headEl.createDiv({ cls: "zb-set-sub", text: SET_MOTTO });

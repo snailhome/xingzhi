@@ -59,7 +59,7 @@ export class XingzhiView extends ItemView {
 
   getViewType() { return VIEW_TYPE_XINGZHI; }
   getDisplayText() { return this.plugin.settings.viewTitle || PLUGIN_NAME; }
-  getIcon() { return "check-square"; }
+  getIcon() { return "gen"; }
 
   async onOpen() { this.renderShell(); this.scheduleTip(12000, 40000); this.scheduleInputPulse(); }
   async onClose() {
@@ -78,6 +78,7 @@ export class XingzhiView extends ItemView {
     const head = entry.createDiv({ cls: "zb-entry-head" });
     const headMain = head.createDiv({ cls: "zb-entry-head-main" });
     const titleEl = headMain.createDiv({ cls: "zb-entry-title" });
+    const brand = titleEl.createSpan({ cls: "zb-brand" }); setIcon(brand, "gen");
     this.titleNameEl = titleEl.createSpan({ text: this.plugin.settings.viewTitle || PLUGIN_NAME });
     titleEl.createSpan({ cls: "zb-ver", text: "v" + this.plugin.manifest.version });
     headMain.createDiv({ cls: "zb-entry-sub", text: VIEW_SUBTITLE });

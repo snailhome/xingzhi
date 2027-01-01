@@ -251,6 +251,9 @@
 .is-mobile .zb-more { padding: 6px; margin: -6px -2px; border-radius: 6px; }
 /* 设置页标题：与面板标题同款版本号风格 */
 .zb-set-title { display: flex; align-items: flex-end; gap: 6px; }
+/* 品牌图标「艮 ☶」：标题行最前的强调色标记，尺寸随行字号缩放、垂直居中 */
+.zb-brand { display: inline-flex; align-items: center; flex: none; align-self: center; color: var(--interactive-accent); }
+.zb-brand .zb-i { width: 1.1em; height: 1.1em; }
 
 /* —— 操作技巧提示浮条（v1.2.23）：贴面板底部，最多两行 —— */
 .zb-tip { position: absolute; left: 50px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }

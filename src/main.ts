@@ -1,6 +1,6 @@
 // 行止插件入口
 
-import { Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import { addIcon, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import { TaskIndex } from "./indexer";
 import { TaskWriter } from "./writer";
 import { ReminderService } from "./reminder";
@@ -8,6 +8,7 @@ import { XingzhiView, VIEW_TYPE_XINGZHI } from "./views/xingzhi-view";
 import { DEFAULT_SETTINGS, XingzhiSettingTab, type XingzhiSettings } from "./settings";
 import { normalizeViewTitle } from "./copy";
 import { fmtDate } from "./nl-date";
+import { BRAND_ICON_SVG } from "./icons";
 
 // fired 提醒去重记录：经 App#saveLocalStorage 存各设备本地（不随文库同步——
 // 否则一台提醒过后，另一台同步到记录就会静默跳过）；超过 7 天的记录自动清理
@@ -41,7 +42,9 @@ export default class XingzhiPlugin extends Plugin {
 
     this.registerView(VIEW_TYPE_XINGZHI, (leaf) => new XingzhiView(leaf, this));
 
-    this.addRibbonIcon("check-square", "打开行止", () => { void this.activateView(); });
+    // 品牌图标「艮 ☶」注册为 Obsidian 自定义图标，供 ribbon 与视图页签使用
+    addIcon("gen", BRAND_ICON_SVG);
+    this.addRibbonIcon("gen", "打开行止", () => { void this.activateView(); });
     this.addCommand({ id: "open-view", name: "打开行止", callback: () => { void this.activateView(); } });
     this.addCommand({ id: "focus-input", name: "聚焦任务输入框", callback: () => { void this.activateView(); } });
     this.addCommand({
