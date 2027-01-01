@@ -530,6 +530,12 @@ export class XingzhiView extends ItemView {
     setIcon(close, "x");
     close.setAttr("title", "关闭本次提示");
     this.bindTap(close, () => { this.hideTip(); this.scheduleTip(60000, 240000); });
+    // 移动端浮条 fixed 相对视口，会被状态栏压住：测量可见状态栏高度抬高 bottom 避让
+    if (Platform.isMobileApp) {
+      const sb = document.querySelector<HTMLElement>(".status-bar");
+      const sbH = sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0;
+      if (sbH > 0) bar.setCssStyles({ bottom: `${12 + sbH}px` });
+    }
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
     this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 10000);
