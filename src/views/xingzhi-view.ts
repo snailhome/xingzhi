@@ -50,6 +50,7 @@ export class XingzhiView extends ItemView {
   private tipHideTimer = 0;
   private tipEl?: HTMLElement;
   private lastTip = -1;
+  private boundaryNotice?: Notice; // 边界/尽头轻提示，滑动开始时清掉，避免残留到下一次手势过程中
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -154,7 +155,11 @@ export class XingzhiView extends ItemView {
     let target: string | null = null;
     if (delta > 0) { const n = dates.filter((d) => d > this.selectedDate); target = n.length ? n[0] : null; }
     else { const n = dates.filter((d) => d < this.selectedDate); target = n.length ? n[n.length - 1] : null; }
-    if (!target) { new Notice(delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记"); return; }
+    if (!target) {
+      this.boundaryNotice?.hide();
+      this.boundaryNotice = new Notice(delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记", 2500);
+      return;
+    }
     this.applyDate(target);
   }
   navWeek(delta: number) {
@@ -530,10 +535,13 @@ export class XingzhiView extends ItemView {
     setIcon(close, "x");
     close.setAttr("title", "关闭本次提示");
     this.bindTap(close, () => { this.hideTip(); this.scheduleTip(60000, 240000); });
-    // 桌面与移动端浮条都可能被底部状态栏压住：探测可见状态栏高度抬高 bottom 避让（状态栏隐藏则维持 CSS 默认）
-    const sb = document.querySelector<HTMLElement>(".status-bar");
-    const sbH = sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0;
-    if (sbH > 0) bar.setCssStyles({ bottom: `${(Platform.isMobileApp ? 12 : 10) + sbH}px` });
+    // 桌面端浮条 absolute 贴面板底，右栏 leaf 底与整窗状态栏重叠时抬高 bottom 避让（状态栏隐藏则维持 CSS 默认）；
+    // 移动端已改 static flex 末项、bottom 无效，无需处理
+    if (!Platform.isMobileApp) {
+      const sb = document.querySelector<HTMLElement>(".status-bar");
+      const sbH = sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0;
+      if (sbH > 0) bar.setCssStyles({ bottom: `${10 + sbH}px` });
+    }
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
     this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 10000);
@@ -660,6 +668,7 @@ export class XingzhiView extends ItemView {
     if (!Platform.isMobileApp) return;
     let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=放行
     el.addEventListener("touchstart", (e) => {
+      this.boundaryNotice?.hide(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
       if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
     }, { passive: true });
@@ -939,19 +948,19 @@ export class XingzhiView extends ItemView {
     const toClipboard = async (text: string, n: number) => {
       try {
         await navigator.clipboard.writeText(text);
-        new Notice("已复制 " + n + " 条任务");
+        new Notice("已复制 " + n + " 条任务", 2500);
       } catch {
         new Notice("复制失败，请在日记中手动复制");
       }
     };
     copyBtn.addEventListener("click", () => {
       const items = targets();
-      if (!items.length) { new Notice("当前没有可复制的任务"); return; }
+      if (!items.length) { new Notice("当前没有可复制的任务", 2500); return; }
       void toClipboard(items.map((t) => t.raw.trim()).join("\n"), items.length);
     });
     const onSave = async () => {
       const items = targets();
-      if (!items.length) { new Notice("当前没有可保存的任务"); return; }
+      if (!items.length) { new Notice("当前没有可保存的任务", 2500); return; }
       const path = "笔记/行止存档.md";
       const existing = this.plugin.app.vault.getAbstractFileByPath(path);
       const range = (this.doneFrom || "起·不限") + " ~ " + (this.doneTo || "止·不限");
@@ -963,7 +972,7 @@ export class XingzhiView extends ItemView {
         await this.plugin.app.vault.create(path, "# 行止存档\n\n" + head + bodyText);
       }
       this.doneSel.clear();
-      new Notice("已保存 " + items.length + " 条到 " + path);
+      new Notice("已保存 " + items.length + " 条到 " + path, 3000);
       const f = this.plugin.app.vault.getAbstractFileByPath(path);
       if (f instanceof TFile) await this.plugin.app.workspace.getLeaf(false).openFile(f);
     };

@@ -258,5 +258,6 @@
 .zb-tip-btn { flex: none; cursor: pointer; color: var(--text-faint); padding: 2px; border-radius: 5px; }
 .zb-tip-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .zb-tip-btn .zb-i { width: 14px; height: 14px; }
-/* 移动端 .zb-root 随内容滚动，绝对定位会沉到内容末尾，改为钉在抽屉视口底部 */
-.is-mobile .zb-tip { position: fixed; left: 14px; right: 14px; bottom: 12px; }
+/* 移动端：抽屉容器带 transform，fixed 会退化相对抽屉定位、落到顶部 chrome 下被压住；
+   改为 .zb-root（flex 纵向）的末项，用 margin-top:auto 顶到面板内容底部，天然避开窗口级 chrome */
+.is-mobile .zb-tip { position: static; margin-top: auto; flex: none; }
