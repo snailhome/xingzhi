@@ -1,0 +1,724 @@
+// 行止主视图：Memo 风格 —— 顶部智能录入 + 今日/日历/统计/已完成 四个页签
+
+import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
+import { setIcon } from "../icons";
+import { zbConfirm } from "../dialogs";
+const moment: any = obsidianMoment;
+import type XingzhiPlugin from "../main";
+import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, VIEW_SUBTITLE } from "../copy";
+import { fmtDate, parseNatural } from "../nl-date";
+import type { Task } from "../parser";
+import { countTags, fieldKeys, sumField, fmtMinutes, isoWeek } from "../stats";
+
+export const VIEW_TYPE_XINGZHI = "xingzhi-view";
+
+type TabId = "today" | "calendar" | "stats" | "done";
+
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+export class XingzhiView extends ItemView {
+  private tab: TabId = "today";
+  private selectedDate = fmtDate(new Date());
+  private monthRef = moment().startOf("month");
+  private statsKey = "";
+  private statsFrom = moment().startOf("month").format("YYYY-MM-DD");
+  private statsTo = fmtDate(new Date());
+  private doneFrom = moment().subtract(30, "days").format("YYYY-MM-DD");
+  private doneTo = ""; // 空 = 不限上界（未来日期的任务提前完成也能看到）
+  private doneTag = "";
+  private doneSel = new Set<string>();
+  private static selKey(t: Task): string { return t.path + "#" + t.lineNo; }
+  private inputEl!: HTMLTextAreaElement;
+  private previewEl!: HTMLElement;
+  private panelEl!: HTMLElement;
+  private tabsRO?: ResizeObserver;
+  private titleNameEl?: HTMLElement;
+  private calBarRO?: ResizeObserver;
+  private rowMenuEl?: HTMLElement;
+  private rowMenuBtn?: HTMLElement;
+  private rowMenuCleanup?: () => void;
+
+  constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
+
+  getViewType() { return VIEW_TYPE_XINGZHI; }
+  getDisplayText() { return this.plugin.settings.viewTitle || PLUGIN_NAME; }
+  getIcon() { return "check-square"; }
+
+  async onOpen() { this.renderShell(); }
+  async onClose() { this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.contentEl.empty(); }
+
+  private renderShell() {
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("zb-root");
+
+    const entry = root.createDiv({ cls: "zb-entry" });
+    const head = entry.createDiv({ cls: "zb-entry-head" });
+    const headMain = head.createDiv({ cls: "zb-entry-head-main" });
+    const titleEl = headMain.createDiv({ cls: "zb-entry-title" });
+    this.titleNameEl = titleEl.createSpan({ text: this.plugin.settings.viewTitle || PLUGIN_NAME });
+    titleEl.createSpan({ cls: "zb-ver", text: "v" + this.plugin.manifest.version });
+    headMain.createDiv({ cls: "zb-entry-sub", text: VIEW_SUBTITLE });
+    this.iconBtn(head, "zb-add-btn", "plus", "添加（回车）", () => this.submit());
+    this.inputEl = entry.createEl("textarea", {
+      cls: "zb-input",
+      attr: {
+        placeholder: "例：明天上午9点提醒我开会 #工作 时长:: 1h",
+        rows: "3",
+        spellcheck: "false",
+        title: "输入并管理计划任务（回车提交，Shift+回车换行\n热键：F7 聚焦输入框",
+      },
+    });
+    this.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.submit(); }
+    });
+    this.inputEl.addEventListener("input", () => { this.updatePreview(); this.autoResize(); });
+    this.autoResize();
+    this.previewEl = entry.createDiv({ cls: "zb-preview" });
+
+    const tabs = root.createDiv({ cls: "zb-tabs" });
+    const tabDefs: { id: TabId; label: string; icon: string; key: string }[] = [
+      { id: "today", label: "今日待办", icon: "square-check", key: "Alt+T" },
+      { id: "calendar", label: "日历", icon: "calendar", key: "Alt+C" },
+      { id: "stats", label: "统计", icon: "chart", key: "Alt+S" },
+      { id: "done", label: "已完成", icon: "circle-check", key: "Alt+D" },
+    ];
+    for (const def of tabDefs) {
+      const btn = tabs.createDiv({ cls: "zb-tab" });
+      setIcon(btn, def.icon);
+      btn.createSpan({ cls: "zb-tab-label", text: def.label });
+      btn.setAttr("title", def.label + "（" + def.key + "）");
+      if (def.id === this.tab) btn.addClass("is-active");
+      btn.addEventListener("click", () => { this.tab = def.id; this.renderShell(); });
+    }
+    // 窄栏时自动收起文字，只留图标（悬浮提示仍可见）
+    this.tabsRO?.disconnect();
+    this.tabsRO = new ResizeObserver(() => tabs.toggleClass("zb-tabs--mini", tabs.clientWidth > 0 && tabs.clientWidth < 300));
+    this.tabsRO.observe(tabs);
+
+    this.panelEl = root.createDiv({ cls: "zb-panel" });
+    this.renderPanel();
+  }
+
+  private iconBtn(parent: HTMLElement, cls: string, icon: string, tip: string, onClick: () => void): HTMLButtonElement {
+    const b = parent.createEl("button", { cls: "zb-ibtn " + cls, attr: { title: tip, "aria-label": tip } });
+    setIcon(b, icon);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  private addOption(sel: HTMLSelectElement, text: string, value: string): HTMLOptionElement {
+    const o = document.createElement("option");
+    o.textContent = text;
+    o.value = value;
+    sel.appendChild(o);
+    return o;
+  }
+
+  // 输入框默认两行，随内容自适应高度，最多展开到 6 行
+  private autoResize() {
+    const el = this.inputEl;
+    el.style.height = "auto";
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
+    const min = lh * 3;
+    const max = lh * 6;
+    const pad = el.offsetHeight - el.clientHeight;
+    const h = el.scrollHeight;
+    el.style.height = Math.max(min + pad, Math.min(h, max + pad)) + "px";
+    el.style.overflowY = h > max + pad ? "auto" : "hidden";
+  }
+
+  // 外部（日记打开/热键命令）调用：日期联动
+  focusDate(ds: string) {
+    this.selectedDate = ds;
+    this.syncCalRefs();
+    this.refresh();
+  }
+  // 相邻日记跳转：只在已存在的日记日期间前进/后退
+  navDay(delta: number) {
+    const dates = this.listDiaryDates();
+    let target: string | null = null;
+    if (delta > 0) { const n = dates.filter((d) => d > this.selectedDate); target = n.length ? n[0] : null; }
+    else { const n = dates.filter((d) => d < this.selectedDate); target = n.length ? n[n.length - 1] : null; }
+    if (!target) { new Notice(delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记"); return; }
+    this.applyDate(target);
+  }
+  navWeek(delta: number) {
+    this.applyDate(moment(this.selectedDate, "YYYY-MM-DD").add(delta * 7, "days").format("YYYY-MM-DD"));
+  }
+  private applyDate(ds: string) {
+    this.selectedDate = ds;
+    this.syncCalRefs();
+    if (this.tab !== "today" && this.tab !== "calendar") { this.tab = "today"; this.renderShell(); }
+    else this.refresh();
+  }
+  private listDiaryDates(): string[] {
+    const folder = this.plugin.settings.dailyFolder + "/";
+    const out: string[] = [];
+    for (const f of this.plugin.app.vault.getMarkdownFiles()) {
+      if (!f.path.startsWith(folder)) continue;
+      const m = f.name.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m && !out.includes(m[1])) out.push(m[1]);
+    }
+    return out.sort();
+  }
+  // 点击日历日期：打开对应日记，不存在则确认后从模板创建
+  private async openOrCreateDate(ds: string) {
+    const path = this.plugin.settings.dailyFolder + "/" + ds + ".md";
+    const f = this.plugin.app.vault.getAbstractFileByPath(path);
+    if (f instanceof TFile) { await this.plugin.app.workspace.getLeaf(false).openFile(f); this.keepRightDrawer(); return; }
+    const ok = await zbConfirm(this.app, "创建日记", ds + " 日记不存在，是否按模板创建？");
+    if (!ok) return;
+    const nf = await this.plugin.writer.ensureDailyFile(ds);
+    await this.plugin.app.workspace.getLeaf(false).openFile(nf);
+    this.keepRightDrawer();
+  }
+  goTab(id: TabId) {
+    if (this.tab === id) return;
+    this.tab = id;
+    this.renderShell();
+  }
+  backToday() {
+    this.selectedDate = fmtDate(new Date());
+    this.syncCalRefs();
+    if (this.tab !== "today" && this.tab !== "calendar") { this.tab = "today"; this.renderShell(); }
+    else this.refresh();
+  }
+  backThisWeek() {
+    this.monthRef = moment().startOf("month");
+    this.weekRef = moment();
+    this.selectedDate = fmtDate(new Date());
+    if (this.tab !== "calendar") this.tab = "calendar";
+    this.renderShell();
+  }
+  private syncCalRefs() {
+    if (this.calMode === "week") this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
+    this.monthRef = moment(this.selectedDate, "YYYY-MM-DD").startOf("month");
+  }
+
+  focusInput() { setTimeout(() => this.inputEl?.focus(), 50); }
+
+  private updatePreview() {
+    const raw = this.inputEl.value.trim();
+    if (!raw) { this.previewEl.setText(""); return; }
+    const r = parseNatural(raw, new Date());
+    const date = r.date || fmtDate(new Date());
+    const bits: string[] = ["→ " + date + (r.time ? " " + r.time : "（全天）")];
+    if (r.matched.length) bits.push("识别：" + r.matched.join("、"));
+    this.previewEl.setText(bits.join(" · ") + (r.warnings.length ? " ⚠ " + r.warnings.join("；") : ""));
+    this.previewEl.toggleClass("zb-warn", r.warnings.length > 0);
+  }
+
+  private async submit() {
+    const raw = this.inputEl.value.trim();
+    if (!raw) return;
+    const r = parseNatural(raw, new Date());
+    const date = r.date || fmtDate(new Date());
+    const body = r.title || raw; // 解析不出正文时原样保留，绝不丢内容
+    if (!body.trim()) return;
+    const ok = await this.plugin.writer.addTask(date, body.trim(), r.time);
+    if (ok) {
+      this.inputEl.value = "";
+      this.previewEl.setText("");
+      this.autoResize();
+      this.selectedDate = date;
+      if (this.tab === "calendar") this.monthRef = moment(date).startOf("month");
+      this.refresh();
+    }
+  }
+
+  refresh() { this.closeRowMenu(); if (this.titleNameEl) this.titleNameEl.setText(this.plugin.settings.viewTitle || PLUGIN_NAME); this.app.workspace.updateOptions(); if (this.panelEl && this.inputEl) this.renderPanel(); }
+
+  private renderPanel() {
+    const p = this.panelEl;
+    p.empty();
+    if (this.tab === "today") this.renderToday(p);
+    else if (this.tab === "calendar") this.renderCalendar(p);
+    else if (this.tab === "stats") this.renderStats(p);
+    else this.renderDone(p);
+  }
+
+  // —— 任务列表公共渲染 ——
+  private renderTaskList(host: HTMLElement, tasks: Task[], emptyText: string, doneText?: string) {
+    if (!tasks.length) { host.createDiv({ cls: "zb-empty", text: emptyText }); return; }
+    const open = tasks.filter((t) => !t.checked);
+    const done = tasks.filter((t) => t.checked);
+    if (doneText && !open.length) host.createDiv({ cls: "zb-done-note", text: doneText });
+    for (const t of [...open, ...done]) this.renderTaskRow(host, t);
+  }
+
+  private renderTaskRow(host: HTMLElement, t: Task, sel?: { checked: boolean; onToggle: (on: boolean) => void }) {
+    const row = host.createDiv({ cls: "zb-task" + (t.checked ? " is-done" : "") });
+    const cb = row.createEl("input", { type: "checkbox", cls: "zb-check" });
+    if (sel) {
+      // 已完成页：复选框仅表示选中，不改任务状态
+      cb.checked = sel.checked;
+      cb.setAttr("title", "选中用于复制/保存");
+      cb.addEventListener("change", () => sel.onToggle(cb.checked));
+    } else {
+      cb.checked = t.checked;
+      cb.addEventListener("change", async () => {
+        await this.plugin.writer.toggle(t, cb.checked);
+        const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
+        if (f instanceof TFile) await this.plugin.index.forceScan(f);
+        this.plugin.refreshViews();
+        this.plugin.reminders.check();
+      });
+    }
+    if (t.time) row.createSpan({ cls: "zb-time", text: t.time });
+    const titleSpan = row.createSpan({ cls: "zb-title" });
+    const bodyEl = titleSpan.createSpan({ cls: "zb-body", text: t.body || "（无正文）" });
+    for (const tag of t.tags) {
+      const chip = titleSpan.createSpan({ cls: "zb-chip zb-chip-link", text: "#" + tag });
+      chip.setAttr("title", "搜索该标签");
+      chip.addEventListener("click", (e) => { e.stopPropagation(); this.openTagSearch(tag); });
+    }
+    for (const f of t.fields) titleSpan.createSpan({ cls: "zb-field", text: f.key + " :: " + f.value });
+    if (!t.date) {
+      const m = t.path.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) row.createSpan({ cls: "zb-date", text: m[1] });
+    }
+    // 打开定位只响应正文点击；标签走搜索，时间/属性/日期/复选框等其它区域不响应
+    bodyEl.setAttr("title", t.raw.trim());
+    this.bindTap(bodyEl, () => void this.openAndReveal(t));
+    const moreBtn = row.createSpan({ cls: "zb-open zb-more" });
+    setIcon(moreBtn, "more-vertical");
+    moreBtn.setAttr("title", "操作");
+    this.bindTap(moreBtn, () => {
+      if (this.rowMenuEl && this.rowMenuBtn === moreBtn) { this.closeRowMenu(); return; }
+      this.openRowMenu(moreBtn, t);
+    });
+    moreBtn.addEventListener("click", (e) => e.stopPropagation());
+  }
+  // 点击任务正文：打开日记并把光标定位到该任务行
+  private async openAndReveal(t: Task) {
+    const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
+    if (!(f instanceof TFile)) { new Notice("找不到日记文件", 4000); return; }
+    const leaf = this.plugin.app.workspace.getLeaf(false);
+    await leaf.openFile(f);
+    if (Platform.isMobileApp) this.keepRightDrawer();
+    else this.plugin.app.workspace.revealLeaf(leaf);
+    const apply = () => {
+      const view = leaf.view as MarkdownView | null;
+      const ed = view && view.editor;
+      if (!ed || t.lineNo < 0) return;
+      try {
+        ed.setCursor({ line: t.lineNo, ch: 0 });
+        ed.scrollIntoView({ from: { line: t.lineNo, ch: 0 }, to: { line: t.lineNo, ch: 0 } }, true);
+      } catch { /* 预览模式等场景无法定位时忽略 */ }
+    };
+    apply();
+    window.setTimeout(apply, 150);
+  }
+
+  private closeRowMenu() {
+    if (this.rowMenuEl) { this.rowMenuEl.detach(); this.rowMenuEl = undefined; }
+    if (this.rowMenuCleanup) { this.rowMenuCleanup(); this.rowMenuCleanup = undefined; }
+    this.rowMenuBtn = undefined;
+  }
+
+  // 移动端可靠点击：以 pointerdown/up 合成轻点判定，绕过被 WebView 吞掉的 click
+  private bindTap(el: HTMLElement, fn: () => void): void {
+    let sx = 0, sy = 0, st = 0;
+    el.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
+    el.addEventListener("pointerup", (e) => {
+      e.stopPropagation();
+      if (Date.now() - st < 600 && Math.abs(e.clientX - sx) < 12 && Math.abs(e.clientY - sy) < 12) fn();
+    });
+  }
+
+  // 移动端：面板内打开文件时 Obsidian 会自动收起右栏抽屉，这里立即恢复——
+  // 收起只应发生在左划或点击右栏区域之外（app.mobile 为非公开接口，做好探测降级）
+  private keepRightDrawer(): void {
+    if (!Platform.isMobileApp) return;
+    const m = (this.app as unknown as { mobile?: { showRightDrawer?: () => void; openDrawer?: (s: string) => void } }).mobile;
+    if (!m) return;
+    const show = () => {
+      if (typeof m.showRightDrawer === "function") { m.showRightDrawer(); return; }
+      if (typeof m.openDrawer === "function") m.openDrawer("right");
+    };
+    window.setTimeout(show, 60);
+    window.setTimeout(show, 300);
+  }
+
+  // 竖三点操作菜单：低频操作收纳于此，避免误触
+  private openRowMenu(btn: HTMLElement, t: Task) {
+    this.closeRowMenu();
+    const menu = document.body.createDiv({ cls: "zb-menu" });
+    menu.addEventListener("pointerup", () => this.keepRightDrawer());
+    const r = btn.getBoundingClientRect();
+    menu.style.position = "fixed";
+    menu.style.top = (r.bottom + 4) + "px";
+    menu.style.left = Math.max(8, r.right - 132) + "px";
+    const del = menu.createDiv({ cls: "zb-menu-item" });
+    setIcon(del, "trash");
+    del.createSpan({ text: "删除任务" });
+    this.bindTap(del, async () => {
+      this.closeRowMenu();
+      const ok = await zbConfirm(this.app, "删除任务", "确定删除这条任务？\n" + t.raw.trim());
+      if (!ok) return;
+      await this.plugin.writer.remove(t);
+      this.plugin.refreshViews();
+    });
+    this.rowMenuEl = menu;
+    this.rowMenuBtn = btn;
+    const openedAt = Date.now();
+    const outside = (e: Event) => {
+      if (Date.now() - openedAt < 350) return;
+      if (e.target instanceof Node && menu.contains(e.target)) return;
+      this.closeRowMenu();
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") this.closeRowMenu(); };
+    window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+    document.addEventListener("keydown", esc, true);
+    this.rowMenuCleanup = () => { document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); };
+  }
+  private dateNav(bar: HTMLElement, onNav: (delta: number) => void) {
+    this.iconBtn(bar, "zb-nav", "chevron-left", "上一篇日记（Alt+,）", () => onNav(-1));
+    const label = bar.createDiv({ cls: "zb-nav-label zb-date-link", text: this.selectedDate });
+    label.setAttr("title", "打开该日日记");
+    label.addEventListener("click", () => void this.openOrCreateDate(this.selectedDate));
+    this.iconBtn(bar, "zb-nav", "chevron-right", "下一篇日记（Alt+.）", () => onNav(1));
+    this.iconBtn(bar, "zb-today-btn", "locate", "回到今天（Alt+/）", () => this.backToday());
+    return label;
+  }
+
+  private renderToday(host: HTMLElement) {
+    const bar = host.createDiv({ cls: "zb-bar" });
+    this.dateNav(bar, (d) => this.navDay(d));
+    const tasks = this.plugin.index.tasksByDate(this.selectedDate);
+    const stat = host.createDiv({ cls: "zb-sub" });
+    const openN = tasks.filter((t) => !t.checked).length;
+    stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
+    this.renderTaskList(host, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
+  }
+
+  // —— 日历（月/周双模式） ——
+  private calMode: "month" | "week" = "week";
+  private weekRef = moment();
+
+  private renderCalendar(host: HTMLElement) {
+    const bar = host.createDiv({ cls: "zb-bar zb-cal-bar" });
+    // 模式切换
+    const modeBox = bar.createDiv({ cls: "zb-cal-modes" });
+    for (const mode of ["week", "month"] as const) {
+      const b = modeBox.createDiv({ cls: "zb-cal-mode" + (mode === this.calMode ? " is-active" : "") });
+      setIcon(b, mode === "month" ? "grid" : "rows");
+      b.setAttr("title", mode === "month" ? "月视图" : "周视图");
+      b.addEventListener("click", () => {
+        this.calMode = mode;
+        if (mode === "week") this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
+        this.refresh();
+      });
+    }
+    this.iconBtn(bar, "zb-nav", "chevron-left", this.calMode === "month" ? "上个月" : "上一周（Alt+Shift+,）", () => {
+      if (this.calMode === "month") this.monthRef = this.monthRef.clone().subtract(1, "months");
+      else this.weekRef = this.weekRef.clone().subtract(7, "days");
+      this.refresh();
+    });
+    const label = bar.createDiv({ cls: "zb-nav-label" });
+    this.iconBtn(bar, "zb-nav", "chevron-right", this.calMode === "month" ? "下个月" : "下一周（Alt+Shift+.）", () => {
+      if (this.calMode === "month") this.monthRef = this.monthRef.clone().add(1, "months");
+      else this.weekRef = this.weekRef.clone().add(7, "days");
+      this.refresh();
+    });
+    this.iconBtn(bar, "zb-today-btn", "locate", (this.calMode === "month" ? "回到本月" : "回到本周") + "（Alt+Shift+/）", () => this.backThisWeek());
+
+    // 按日期分组所有任务
+    const byDate = new Map<string, Task[]>();
+    for (const t of this.plugin.index.allTasks()) {
+      if (!t.date) continue;
+      const list = byDate.get(t.date) || [];
+      list.push(t);
+      byDate.set(t.date, list);
+    }
+
+    const showWn = this.plugin.settings.showWeekNumbers && this.calMode === "month";
+    const grid = host.createDiv({ cls: "zb-cal" + (this.calMode === "week" ? " zb-cal--week" : "") + (showWn ? " zb-cal--wn" : "") });
+    if (showWn) grid.createDiv({ cls: "zb-cal-wd zb-cal-wn-hd", text: "周" });
+    for (const wd of ["一", "二", "三", "四", "五", "六", "日"]) grid.createDiv({ cls: "zb-cal-wd", text: wd });
+    const todayStr = fmtDate(new Date());
+
+    // 单个日期格（月/周共用）
+    const renderDay = (ds: string) => {
+      const cell = grid.createDiv({ cls: "zb-cal-cell" });
+      if (ds === todayStr) cell.addClass("is-today");
+      if (ds === this.selectedDate) cell.addClass("is-sel");
+      cell.createDiv({ cls: "zb-cal-day", text: ds.slice(8) });
+      const tasks = byDate.get(ds) || [];
+      const openN = tasks.filter((t) => !t.checked).length;
+      const doneN = tasks.length - openN;
+      const badge = cell.createDiv({ cls: "zb-cal-badge" });
+      const names = (list: Task[]) => {
+        const arr = list.slice(0, 8).map((tk) => tk.body || "\uFF08\u65E0\u6B63\u6587\uFF09");
+        if (list.length > 8) arr.push("\u2026");
+        return arr.join("\u3001");
+      };
+      if (openN) {
+        const p = badge.createSpan({ cls: "zb-pill is-open", text: String(openN) });
+        p.setAttr("title", "\u5F85\u529E\uFF1A" + names(tasks.filter((tk) => !tk.checked)));
+      }
+      if (doneN) {
+        const p = badge.createSpan({ cls: "zb-pill is-done", text: String(doneN) });
+        p.setAttr("title", "\u5B8C\u6210\uFF1A" + names(tasks.filter((tk) => tk.checked)));
+      }
+      cell.addEventListener("click", () => { this.selectedDate = ds; this.refresh(); void this.openOrCreateDate(ds); });
+    };
+
+    if (this.calMode === "month") {
+      label.setText(this.monthRef.format("YYYY 年 M 月"));
+      const first = this.monthRef.clone().startOf("month");
+      const daysIn = this.monthRef.daysInMonth();
+      let lead = first.day() - 1; if (lead < 0) lead = 6; // 周一起排
+      const rowMonday = first.clone().subtract(lead, "days");
+      const rows = Math.ceil((lead + daysIn) / 7);
+      const curMonth = this.monthRef.format("YYYY-MM");
+      for (let r = 0; r < rows; r++) {
+        const monday = rowMonday.clone().add(r * 7, "days");
+        if (showWn) {
+          const wn = grid.createDiv({ cls: "zb-cal-wn", text: String(isoWeek(monday.toDate())) });
+          wn.setAttr("title", "第 " + isoWeek(monday.toDate()) + " 周（周一起）");
+        }
+        for (let c = 0; c < 7; c++) {
+          const dayDate = monday.clone().add(c, "days");
+          if (dayDate.format("YYYY-MM") !== curMonth) { grid.createDiv({ cls: "zb-cal-cell is-blank" }); continue; }
+          renderDay(dayDate.format("YYYY-MM-DD"));
+        }
+      }
+    } else {
+      // 周模式：weekRef 所在自然周（周一起），仅一行
+      const d0 = this.weekRef.day();
+      const monday = this.weekRef.clone().subtract(d0 === 0 ? 6 : d0 - 1, "days");
+      const sunday = monday.clone().add(6, "days");
+      label.empty();
+      const wn = this.plugin.settings.showWeekNumbers ? isoWeek(monday.toDate()) : 0;
+      const mk = (cls: string, text: string) => label.createSpan({ cls, text });
+      const full = mk("zb-lb-full", monday.format("M月D日") + " – " + sunday.format("M月D日") + (wn ? " · " + "\u7b2c" + wn + "\u5468" : ""));
+      const mid = mk("zb-lb-mid", monday.format("YYYY年M月") + (wn ? " · " + "\u7b2c" + wn + "\u5468" : ""));
+      const mid2 = mk("zb-lb-mid2", monday.format("YYYY年M月"));
+      const widthOf = (el: HTMLElement) => { const prev = el.style.display; el.style.display = "inline"; const w = el.offsetWidth; el.style.display = prev; return w; };
+      const measure = () => {
+        label.removeClass("zb-lb-t1"); label.removeClass("zb-lb-t2");
+        const others = Array.from(bar.children).reduce((acc, c) => acc + (c as HTMLElement).offsetWidth, 0) - label.offsetWidth;
+        const avail = bar.clientWidth - others - 16;
+        if (widthOf(full) <= avail) return;
+        if (widthOf(mid) <= avail) { label.addClass("zb-lb-t1"); return; }
+        label.addClass("zb-lb-t2");
+      };
+      measure();
+      this.calBarRO?.disconnect();
+      this.calBarRO = new ResizeObserver(() => measure());
+      this.calBarRO.observe(bar);
+      for (let i = 0; i < 7; i++) renderDay(monday.clone().add(i, "days").format("YYYY-MM-DD"));
+    }
+
+    const sec = host.createDiv({ cls: "zb-cal-detail" });
+    sec.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
+    const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
+    this.renderTaskList(sec, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
+  }
+
+  // —— 统计 ——
+  // 点击标签：打开全局搜索视图并以 tag:#标签 搜索
+  private openTagSearch(tag: string) {
+    const q = "tag:#" + tag;
+    try {
+      const ws = this.app.workspace;
+      const leaf = ws.getLeavesOfType("search")[0] || ws.getLeaf(true);
+      void leaf.setViewState({ type: "search", active: true, state: { query: q } });
+      ws.revealLeaf(leaf);
+      // 搜索视图已打开时 setViewState 可能不重新触发搜索，延时用内部接口补一次
+      window.setTimeout(() => {
+        const sc = (leaf.view as unknown as { searchComponent?: { setQuery?: (s: string) => void; search?: () => void; onSearch?: () => void } }).searchComponent;
+        if (sc && typeof sc.setQuery === "function") {
+          sc.setQuery(q);
+          if (typeof sc.search === "function") sc.search();
+          else if (typeof sc.onSearch === "function") sc.onSearch();
+        }
+      }, 120);
+    } catch {
+      new Notice("打开全局搜索失败，请手动搜索：" + q, 5000);
+    }
+  }
+
+  private renderStats(host: HTMLElement) {
+    const tasks = this.plugin.index.allTasks();
+    // 起止日期置顶，同时过滤标签统计与属性求和
+    const rangeForm = host.createDiv({ cls: "zb-stats-form" });
+    const from = rangeForm.createEl("input", { cls: "zb-date-input", type: "date" });
+    from.value = this.statsFrom;
+    const to = rangeForm.createEl("input", { cls: "zb-date-input", type: "date" });
+    to.value = this.statsTo;
+    const inRange = tasks.filter(
+      (t) => t.date && (!this.statsFrom || t.date >= this.statsFrom) && (!this.statsTo || t.date <= this.statsTo),
+    );
+
+    host.createDiv({ cls: "zb-sub zb-sub-gap", text: "标签统计（" + (this.statsFrom || "起·不限") + " ~ " + (this.statsTo || "止·不限") + "）" });
+    const tags = countTags(inRange);
+    const tagBox = host.createDiv({ cls: "zb-tagbox" });
+    if (!tags.length) tagBox.createDiv({ cls: "zb-empty", text: "区间内暂无标签" });
+    const max = tags.length ? tags[0].total : 1;
+    for (const sl of tags.slice(0, 30)) {
+      const chip = tagBox.createDiv({ cls: "zb-tagstat" });
+      chip.createSpan({ cls: "zb-tag-name", text: "#" + sl.tag });
+      chip.createSpan({ cls: "zb-tag-num", text: String(sl.total) });
+      const bar = chip.createDiv({ cls: "zb-tag-bar" });
+      bar.createDiv({ cls: "zb-tag-fill is-open" }).style.width = Math.round((sl.open / max) * 100) + "%";
+      bar.createDiv({ cls: "zb-tag-fill is-done" }).style.width = Math.round((sl.done / max) * 100) + "%";
+      const mini = chip.createDiv({ cls: "zb-tag-mini" });
+      mini.createSpan({ cls: "zb-mini-open", text: String(sl.open) });
+      mini.createSpan({ cls: "zb-mini-done", text: String(sl.done) });
+      chip.setAttr("title", "未完成 " + sl.open + " · 已完成 " + sl.done + "\n点击搜索该标签");
+      chip.addEventListener("click", () => this.openTagSearch(sl.tag));
+    }
+
+    host.createDiv({ cls: "zb-sub zb-sub-gap", text: "属性求和（如 加班时长:: 2h）" });
+    const form = host.createDiv({ cls: "zb-stats-form" });
+    const keySel = form.createEl("select", { cls: "zb-select" });
+    const go = form.createEl("button", { cls: "zb-ibtn zb-go", attr: { title: "重新求和" } });
+    setIcon(go, "sigma");
+    const result = host.createDiv({ cls: "zb-stats-result" });
+    const keys: string[] = [];
+    for (const tk of inRange) for (const fd of tk.fields) if (!keys.includes(fd.key)) keys.push(fd.key);
+    if (!keys.includes(this.statsKey)) this.statsKey = keys[0] || "";
+    this.addOption(keySel, "-- 选择属性 --", "");
+    for (const k of keys) {
+      const o = this.addOption(keySel, k, k);
+      if (k === this.statsKey) o.selected = true;
+    }
+    const run = () => {
+      this.statsKey = keySel.value;
+      result.empty();
+      if (!this.statsKey) { result.createDiv({ cls: "zb-empty", text: "所选区间内没有可统计的属性" }); return; }
+      const r = sumField(tasks, this.statsKey, this.statsFrom, this.statsTo);
+      const fmtV = (min: number | null, num: number | null) =>
+        min !== null ? fmtMinutes(min) : num !== null ? String(Math.round(num * 100) / 100) : "0";
+      const card = result.createDiv({ cls: "zb-total-card" });
+      card.createDiv({ cls: "zb-total-label", text: this.statsKey + " 合计（" + this.statsFrom + " ~ " + this.statsTo + "）" });
+      card.createDiv({ cls: "zb-total-num", text: fmtV(r.totalMinutes, r.totalNumeric) });
+      const split = card.createDiv({ cls: "zb-total-split" });
+      split.createSpan({ cls: "zb-split is-done", text: "已完成 " + fmtV(r.doneMinutes, r.doneNumeric) });
+      split.createSpan({ cls: "zb-split is-open", text: "未完成 " + fmtV(r.openMinutes, r.openNumeric) });
+      for (const it of r.items) {
+        card.createDiv({ cls: "zb-total-row", text: (it.checked ? "✓" : "○") + " " + it.date + " · " + it.display });
+      }
+      if (r.skipped.length) {
+        card.createDiv({ cls: "zb-skip", text: "无法换算（未计入）：" + r.skipped.map((x) => x.date + " " + x.value).join("，") });
+      }
+    };
+    const onDates = () => {
+      this.statsFrom = from.value || this.statsFrom;
+      this.statsTo = to.value || this.statsTo;
+      this.renderPanel();
+    };
+    from.addEventListener("change", onDates);
+    to.addEventListener("change", onDates);
+    go.addEventListener("click", run);
+    keySel.addEventListener("change", run);
+    run();
+  }
+  // —— 已完成 ——
+  private renderDone(host: HTMLElement) {
+    const form = host.createDiv({ cls: "zb-stats-form" });
+    const from = form.createEl("input", { cls: "zb-date-input", type: "date" });
+    from.value = this.doneFrom;
+    const to = form.createEl("input", { cls: "zb-date-input", type: "date" });
+    to.value = this.doneTo;
+    const tagSel = form.createEl("select", { cls: "zb-select" });
+    this.addOption(tagSel, "全部标签", "");
+    for (const s of countTags(this.plugin.index.allTasks())) {
+      const o = this.addOption(tagSel, "#" + s.tag + " (" + s.done + ")", s.tag);
+      if (s.tag === this.doneTag) o.selected = true;
+    }
+    const copyBtn = form.createEl("button", { cls: "zb-ibtn zb-copy-btn", attr: { title: "复制选中项（未选中则复制全部）" } });
+    setIcon(copyBtn, "copy");
+    const saveBtn = form.createEl("button", { cls: "zb-ibtn zb-save-btn", attr: { title: "将选中项追加保存到 笔记/行止存档.md（未选中则保存全部）" } });
+    setIcon(saveBtn, "save");
+    const allBtn = form.createEl("button", { cls: "zb-ibtn zb-all-btn", attr: { title: "全选 / 全消" } });
+    setIcon(allBtn, "list-checks");
+    let shown: Task[] = [];
+    const targets = (): Task[] => {
+      const sel = shown.filter((t) => this.doneSel.has(XingzhiView.selKey(t)));
+      return sel.length ? sel : shown;
+    };
+    const toClipboard = async (text: string, n: number) => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      new Notice("已复制 " + n + " 条任务");
+    };
+    copyBtn.addEventListener("click", () => {
+      const items = targets();
+      if (!items.length) { new Notice("当前没有可复制的任务"); return; }
+      void toClipboard(items.map((t) => t.raw.trim()).join("\n"), items.length);
+    });
+    saveBtn.addEventListener("click", async () => {
+      const items = targets();
+      if (!items.length) { new Notice("当前没有可保存的任务"); return; }
+      const path = "笔记/行止存档.md";
+      const existing = this.plugin.app.vault.getAbstractFileByPath(path);
+      const range = (this.doneFrom || "起·不限") + " ~ " + (this.doneTo || "止·不限");
+      const head = "## 保存于 " + moment().format("YYYY-MM-DD HH:mm") + "（筛选 " + range + "）\n\n";
+      const bodyText = items.map((t) => t.raw.trim()).join("\n") + "\n";
+      if (existing instanceof TFile) {
+        await this.plugin.app.vault.process(existing, (c) => (c.trimEnd() ? c.trimEnd() + "\n\n" : "") + head + bodyText);
+      } else {
+        await this.plugin.app.vault.create(path, "# 行止存档\n\n" + head + bodyText);
+      }
+      this.doneSel.clear();
+      new Notice("已保存 " + items.length + " 条到 " + path);
+      const f = this.plugin.app.vault.getAbstractFileByPath(path);
+      if (f instanceof TFile) await this.plugin.app.workspace.getLeaf(false).openFile(f);
+    });
+    allBtn.addEventListener("click", () => {
+      const allSel = shown.length > 0 && shown.every((t) => this.doneSel.has(XingzhiView.selKey(t)));
+      this.doneSel.clear();
+      if (!allSel) for (const t of shown) this.doneSel.add(XingzhiView.selKey(t));
+      this.renderPanel();
+    });
+    const list = host.createDiv({ cls: "zb-donelist" });
+    const run = () => {
+      this.doneFrom = from.value;
+      this.doneTo = to.value;
+      this.doneTag = tagSel.value;
+      list.empty();
+      let tasks = this.plugin.index.allTasks().filter(
+        (t) => t.checked && t.date
+          && (!this.doneFrom || t.date >= this.doneFrom)
+          && (!this.doneTo || t.date <= this.doneTo),
+      );
+      if (this.doneTag) tasks = tasks.filter((t) => t.tags.includes(this.doneTag));
+      list.createDiv({
+        cls: "zb-sub",
+        text: `筛选：${this.doneFrom || "起·不限"} ~ ${this.doneTo || "止·不限"} · ${this.doneTag ? "#" + this.doneTag : "全部标签"} · 全库已完成 ${this.plugin.index.allTasks().filter((x) => x.checked).length} 条 · 命中 ${tasks.length} 条`,
+      });
+      tasks.sort((a, b) => (a.date === b.date ? a.lineNo - b.lineNo : a.date < b.date ? 1 : -1));
+      shown = tasks;
+      if (!tasks.length) { list.createDiv({ cls: "zb-empty", text: "当前筛选条件下没有已完成任务" }); return; }
+      let lastDate = "";
+      for (const t of tasks) {
+        if (t.date !== lastDate) {
+          lastDate = t.date;
+          const dh = list.createDiv({ cls: "zb-date-head zb-date-link", text: t.date });
+          dh.setAttr("title", "打开该日日记");
+          dh.addEventListener("click", () => void this.openOrCreateDate(t.date));
+        }
+        this.renderTaskRow(list, t, {
+          checked: this.doneSel.has(XingzhiView.selKey(t)),
+          onToggle: (on) => { if (on) this.doneSel.add(XingzhiView.selKey(t)); else this.doneSel.delete(XingzhiView.selKey(t)); },
+        });
+      }
+    };
+    [from, to, tagSel].forEach((el) => el.addEventListener("change", run));
+    run();
+  }
+}

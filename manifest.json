@@ -1,0 +1,162 @@
+{
+  "id": "xingzhi",
+  "name": "行止",
+  "version": "1.2.6",
+  "minAppVersion": "1.4.0",
+  "description": "行止是一款 Obsidian 待办插件，以「行止有度」为理念，帮你梳理待办、安排节奏、标记完成与搁置，让清单既有行动力，也有分寸感。",
+  "author": "蜗牛🐌",
+  "isDesktopOnly": false,
+  "commands": [
+    {
+      "id": "open-xingzhi",
+      "name": "打开行止"
+    },
+    {
+      "id": "focus-input",
+      "name": "聚焦任务输入框",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "F7"
+        }
+      ]
+    },
+    {
+      "id": "open-today",
+      "name": "打开今日日记（不存在则创建）"
+    },
+    {
+      "id": "prev-day",
+      "name": "上一篇日记",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": ",",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-day",
+      "name": "下一篇日记",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": ".",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prev-week",
+      "name": "上一周",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": ",",
+          "modifiers": [
+            "Alt",
+            "Shift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "next-week",
+      "name": "下一周",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": ".",
+          "modifiers": [
+            "Alt",
+            "Shift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back-today",
+      "name": "回到今天",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "/",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back-week",
+      "name": "回到本周/本月",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "/",
+          "modifiers": [
+            "Alt",
+            "Shift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "switch-today",
+      "name": "切到今日待办",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "T",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "switch-calendar",
+      "name": "切到日历",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "C",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "switch-stats",
+      "name": "切到统计",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "S",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "switch-done",
+      "name": "切到已完成",
+      "hotkeys": [
+        {
+          "mode": "",
+          "key": "D",
+          "modifiers": [
+            "Alt"
+          ]
+        }
+      ]
+    }
+  ]
+}

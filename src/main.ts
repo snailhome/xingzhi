@@ -1,0 +1,143 @@
+// 行止插件入口
+
+import { Plugin, TFile, WorkspaceLeaf } from "obsidian";
+import { TaskIndex } from "./indexer";
+import { TaskWriter } from "./writer";
+import { ReminderService } from "./reminder";
+import { XingzhiView, VIEW_TYPE_XINGZHI } from "./views/xingzhi-view";
+import { DEFAULT_SETTINGS, XingzhiSettingTab, type XingzhiSettings } from "./settings";
+import { normalizeViewTitle } from "./copy";
+import { fmtDate } from "./nl-date";
+
+// fired 提醒去重记录：存设备本地（localStorage），不再放进随文库同步的 data.json——
+// 否则一台设备提醒过后，另一台同步到 fired 就会静默跳过；超过 7 天的记录自动清理
+const FIRED_LS_KEY = "xingzhi-fired";
+const FIRED_KEEP_MS = 7 * 24 * 3600 * 1000;
+
+function loadFiredStored(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(FIRED_LS_KEY);
+    if (raw) return JSON.parse(raw) as Record<string, number>;
+  } catch { /* 解析失败按空处理 */ }
+  return {};
+}
+
+export default class XingzhiPlugin extends Plugin {
+  settings: XingzhiSettings = DEFAULT_SETTINGS;
+  index!: TaskIndex;
+  writer!: TaskWriter;
+  reminders!: ReminderService;
+  private fired: Record<string, number> = {};
+
+  async onload() {
+    const data = ((await this.loadData()) || {}) as { settings?: Partial<XingzhiSettings>; fired?: Record<string, number> };
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
+    this.settings.viewTitle = normalizeViewTitle(this.settings.viewTitle);
+    this.fired = loadFiredStored();
+    // 兼容旧版：把 data.json 里尚未过期的 fired 一次性并入本地
+    if (data.fired) {
+      const cutoff0 = Date.now() - FIRED_KEEP_MS;
+      for (const [k, v] of Object.entries(data.fired)) {
+        if (this.fired[k] === undefined && v > cutoff0) this.fired[k] = v;
+      }
+    }
+
+    this.index = new TaskIndex(this.app.vault, () => this.settings.dailyFolder);
+    this.index.onChange = () => this.refreshViews();
+    this.writer = new TaskWriter(this.app, this.index, () => this.settings);
+    this.reminders = new ReminderService(this, this.index);
+
+    this.registerView(VIEW_TYPE_XINGZHI, (leaf) => new XingzhiView(leaf, this));
+
+    this.addRibbonIcon("check-square", "打开行止", () => this.activateView());
+    this.addCommand({ id: "open-xingzhi", name: "打开行止", callback: () => this.activateView() });
+    this.addCommand({ id: "focus-input", name: "聚焦任务输入框", callback: () => this.activateView() });
+    this.addCommand({
+      id: "open-today",
+      name: "打开今日日记（不存在则创建）",
+      callback: async () => {
+        const f = await this.writer.ensureDailyFile(fmtDate(new Date()));
+        await this.app.workspace.getLeaf(false).openFile(f);
+      },
+    });
+    this.addCommand({ id: "prev-day", name: "上一篇日记", callback: () => this.withView((v) => v.navDay(-1)) });
+    this.addCommand({ id: "next-day", name: "下一篇日记", callback: () => this.withView((v) => v.navDay(1)) });
+    this.addCommand({ id: "prev-week", name: "上一周", callback: () => this.withView((v) => v.navWeek(-1)) });
+    this.addCommand({ id: "back-today", name: "回到今天", callback: () => this.withView((v) => v.backToday()) });
+    this.addCommand({ id: "switch-today", name: "切到今日待办", callback: () => this.withView((v) => v.goTab("today")) });
+    this.addCommand({ id: "switch-calendar", name: "切到日历", callback: () => this.withView((v) => v.goTab("calendar")) });
+    this.addCommand({ id: "switch-stats", name: "切到统计", callback: () => this.withView((v) => v.goTab("stats")) });
+    this.addCommand({ id: "switch-done", name: "切到已完成", callback: () => this.withView((v) => v.goTab("done")) });
+    this.addCommand({ id: "back-week", name: "回到本周/本月", callback: () => this.withView((v) => v.backThisWeek()) });
+    this.addCommand({ id: "next-week", name: "下一周", callback: () => this.withView((v) => v.navWeek(1)) });
+    this.addSettingTab(new XingzhiSettingTab(this.app, this));
+
+    const onFile = (f: import("obsidian").TAbstractFile | null) => {
+      if (!f || !(f instanceof TFile) || !f.path.endsWith(".md")) return;
+      if (!this.index.inFolder(f.path) || this.index.isSuppressed(f.path)) return;
+      this.index.touch(f);
+    };
+    this.registerEvent(this.app.vault.on("create", (f) => onFile(f)));
+    this.registerEvent(this.app.vault.on("modify", (f) => onFile(f)));
+    this.registerEvent(this.app.vault.on("delete", (f) => { if (f instanceof TFile) this.index.remove(f.path); }));
+    this.registerEvent(this.app.vault.on("rename", (f, oldPath) => { this.index.remove(oldPath); onFile(f); }));
+    // 打开某天日记时，行止日期自动跟随
+    this.registerEvent(this.app.workspace.on("file-open", (f) => {
+      if (!f || !(f instanceof TFile) || !f.path.endsWith(".md")) return;
+      if (!this.index.inFolder(f.path)) return;
+      const mm = f.name.match(/(\d{4}-\d{2}-\d{2})/);
+      if (!mm) return;
+      for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI)) {
+        (leaf.view as XingzhiView).focusDate(mm[1]);
+      }
+    }));
+
+    this.app.workspace.onLayoutReady(async () => {
+      await this.index.refreshAll();
+      this.reminders.start();
+      if (this.settings.openOnStartup) this.activateView();
+      this.refreshViews();
+    });
+  }
+
+  onunload() { this.reminders.stop(); }
+
+  refreshViews() {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI)) {
+      (leaf.view as XingzhiView).refresh();
+    }
+  }
+
+  private withView(fn: (v: XingzhiView) => void) {
+    const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
+    if (leaves.length) { fn(leaves[0].view as XingzhiView); return; }
+    this.activateView().then(() => {
+      const l = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
+      if (l.length) fn(l[0].view as XingzhiView);
+    });
+  }
+
+  async activateView() {
+    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI);
+    let leaf: WorkspaceLeaf;
+    if (existing.length) leaf = existing[0];
+    else {
+      leaf = this.app.workspace.getRightLeaf(false)!;
+      await leaf.setViewState({ type: VIEW_TYPE_XINGZHI, active: true });
+    }
+    this.app.workspace.revealLeaf(leaf);
+    (leaf.view as XingzhiView).focusInput();
+  }
+
+  getFired(): Record<string, number> { return this.fired; }
+
+  async persist() {
+    const cutoff = Date.now() - FIRED_KEEP_MS;
+    for (const k of Object.keys(this.fired)) { if (this.fired[k] < cutoff) delete this.fired[k]; }
+    try { localStorage.setItem(FIRED_LS_KEY, JSON.stringify(this.fired)); } catch { /* 存储配额异常时忽略 */ }
+    await this.saveData({ settings: this.settings });
+  }
+  async persistData() { await this.persist(); }
+  restartReminders() { this.reminders.restart(); }
+  async reindex() { await this.index.refreshAll(); }
+}

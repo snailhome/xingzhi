@@ -1,0 +1,228 @@
+/* 行止（Memo 风格）样式 */
+.zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.zb-entry { background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 12px; }
+.zb-entry-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; letter-spacing: 1px; }
+.zb-entry-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.zb-entry-sub { font-size: 11.5px; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.4; }
+.zb-done-note { font-size: 12px; color: var(--text-muted); text-align: center; padding: 6px 0 2px; letter-spacing: 0.4px; }
+.zb-entry-row { display: flex; gap: 8px; align-items: flex-start; }
+.zb-input { flex: 1; resize: none; min-height: 46px; border-radius: 8px; border: 1px solid var(--background-modifier-border); background: var(--background-primary); padding: 8px 10px; font-size: 13px; line-height: 1.5; }
+.zb-input:focus { outline: none; border-color: var(--interactive-accent); }
+.zb-add-btn { align-self: stretch; padding: 0 14px; border-radius: 8px; }
+.zb-preview { font-size: 12px; color: var(--text-muted); margin-top: 6px; min-height: 14px; }
+.zb-preview.zb-warn { color: var(--color-warning, #e0a500); }
+.zb-tabs { display: flex; gap: 6px; }
+.zb-tab { padding: 4px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer; background: var(--background-secondary); border: 1px solid transparent; }
+.zb-tab.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+.zb-panel { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.zb-bar { display: flex; align-items: center; gap: 6px; }
+.zb-nav { width: 26px; height: 26px; border-radius: 6px; padding: 0; }
+.zb-nav-label { font-weight: 600; font-size: 14px; min-width: 100px; text-align: center; }
+.zb-today-btn { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.zb-sub { font-size: 12px; color: var(--text-muted); margin: 6px 0 2px; }
+.zb-sub-gap { margin-top: 14px; }
+.zb-task { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); }
+.zb-task.is-done .zb-body { text-decoration: line-through; color: var(--text-faint); }
+.zb-check { margin-top: 3px; }
+.zb-time { font-size: 12px; font-weight: 600; color: var(--interactive-accent); background: var(--background-modifier-hover); padding: 1px 6px; border-radius: 6px; white-space: nowrap; margin-top: 1px; }
+.zb-title { flex: 1; font-size: 13px; line-height: 1.5; word-break: break-all; }
+.zb-chip { display: inline-block; margin: 0 0 0 6px; font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--color-accent-fainter, rgba(120,120,240,.15)); color: var(--text-accent); }
+.zb-field { display: inline-block; margin: 0 0 0 6px; font-size: 11px; padding: 0 6px; border-radius: 6px; background: var(--background-modifier-hover); color: var(--text-muted); }
+.zb-date, .zb-date-head { font-size: 11px; color: var(--text-faint); }
+.zb-date-head { margin-top: 8px; font-weight: 600; }
+.zb-open { cursor: pointer; color: var(--text-faint); padding: 0 2px; }
+.zb-open:hover { color: var(--text-accent); }
+.zb-empty { font-size: 12px; color: var(--text-faint); padding: 14px 6px; text-align: center; }
+/* 日历 */
+.zb-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.zb-cal-wd { text-align: center; font-size: 11px; color: var(--text-faint); padding: 2px 0; }
+.zb-cal-cell { height: 46px; overflow: hidden; container-type: inline-size; border-radius: 8px; background: var(--background-secondary); padding: 3px 4px; cursor: pointer; border: 1px solid transparent; display: flex; flex-direction: column; gap: 2px; }
+.zb-cal-cell.is-blank { background: transparent; cursor: default; }
+.zb-cal-cell:hover { border-color: var(--background-modifier-border); }
+.zb-cal-cell.is-today { border-color: var(--interactive-accent); }
+.zb-cal-cell.is-sel { background: var(--interactive-accent); }
+.zb-cal-cell.is-sel .zb-cal-day, .zb-cal-cell.is-sel .zb-dot { color: var(--text-on-accent); }
+.zb-cal-day { font-size: 11.5px; }
+.zb-cal-badge { display: flex; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
+.zb-dot { font-size: 10px; line-height: 14px; padding: 0 4px; border-radius: 999px; color: #fff; }
+.zb-dot.is-open { background: var(--color-orange, #d97706); }
+.zb-dot.is-done { background: var(--color-green, #16a34a); }
+.zb-cal-detail { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+/* 统计 */
+.zb-tagbox { display: flex; flex-direction: column; gap: 5px; }
+.zb-tagstat { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.zb-tag-name { min-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zb-tag-num { min-width: 26px; text-align: right; color: var(--text-muted); }
+.zb-tag-bar { flex: 1; height: 8px; background: var(--background-modifier-hover); border-radius: 999px; overflow: hidden; }
+.zb-tag-fill { height: 100%; background: var(--interactive-accent); border-radius: 999px; }
+.zb-stats-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.zb-select, .zb-date-input { font-size: 12px; border-radius: 6px; padding: 2px 6px; border: 1px solid var(--background-modifier-border); background: var(--background-primary); }
+.zb-go { font-size: 12px; padding: 2px 12px; border-radius: 6px; }
+.zb-total-card { background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+.zb-total-label { color: var(--text-muted); }
+.zb-total-num { font-size: 22px; font-weight: 700; margin: 4px 0 8px; color: var(--text-accent); }
+.zb-total-row { padding: 2px 0; border-top: 1px dashed var(--background-modifier-border); }
+.zb-skip { margin-top: 6px; color: var(--color-warning, #e0a500); }
+.zb-donelist { display: flex; flex-direction: column; gap: 6px; }
+
+/* 日历胶囊与居中 */
+.zb-cal-cell { align-items: center; }
+.zb-cal-day { text-align: center; width: 100%; }
+.zb-cal-badge { justify-content: center; width: 100%; }
+.zb-pill { border-radius: 999px; color: var(--text-on-accent, #fff); flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 10px; line-height: 15px; padding: 0 clamp(2px, 4cqw, 5px); }
+.zb-pill.is-open { background: var(--color-orange, #d97706); }
+.zb-pill.is-done { background: var(--color-green, #16a34a); }
+
+/* 月/周模式切换 */
+.zb-cal-modes { display: flex; border: 1px solid var(--background-modifier-border); border-radius: 999px; overflow: hidden; margin-right: 4px; }
+.zb-cal-mode { font-size: 11px; padding: 2px 10px; cursor: pointer; color: var(--text-muted); }
+.zb-cal-mode.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+/* 周/月视图日期格高度一致（固定 46px） */
+.zb-cal--week .zb-cal-day { font-size: 13px; font-weight: 600; }
+
+/* 周数列 */
+.zb-cal--wn { grid-template-columns: 28px repeat(7, 1fr); }
+.zb-cal-wn { display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text-faint); cursor: default; }
+.zb-cal-wn-hd { font-size: 10px; }
+
+/* 完成/未完成区分 */
+.zb-tag-bar { display: flex; }
+.zb-tag-fill.is-open { background: var(--color-orange, #d97706); }
+.zb-tag-fill.is-done { background: var(--color-green, #16a34a); }
+.zb-tag-mini { display: flex; gap: 4px; font-size: 10px; min-width: 38px; justify-content: flex-end; }
+.zb-mini-open { color: var(--color-orange, #d97706); }
+.zb-mini-done { color: var(--color-green, #16a34a); }
+.zb-total-split { display: flex; gap: 12px; font-size: 12px; margin-bottom: 6px; }
+.zb-split.is-done { color: var(--color-green, #16a34a); }
+.zb-split.is-open { color: var(--color-orange, #d97706); }
+
+/* 窄侧栏适配 */
+.zb-stats-form .zb-date-input { width: 116px; min-width: 0; }
+.zb-stats-form .zb-select { max-width: 150px; min-width: 0; }
+
+/* —— 单色图标按钮 —— */
+.zb-i { width: 15px; height: 15px; flex-shrink: 0; }
+.zb-ibtn { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; padding: 0; border-radius: 7px; background: transparent; border: 1px solid var(--background-modifier-border); color: var(--text-muted); cursor: pointer; box-shadow: none; }
+.zb-ibtn:hover { color: var(--text-normal); border-color: var(--text-muted); background: var(--background-modifier-hover); }
+.zb-add-btn.zb-ibtn, .zb-go.zb-ibtn { color: var(--text-on-accent); background: var(--interactive-accent); border-color: transparent; }
+.zb-add-btn.zb-ibtn:hover, .zb-go.zb-ibtn:hover { background: var(--interactive-accent-hover); }
+.zb-open .zb-i { width: 13px; height: 13px; }
+
+/* —— 标签页：图标+名称，窄栏只留图标 —— */
+.zb-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; }
+.zb-tab .zb-i { width: 14px; height: 14px; }
+.zb-tabs--mini .zb-tab-label { display: none; }
+.zb-tabs--mini .zb-tab { padding: 4px 9px; }
+
+/* —— 日历模式切换按钮 —— */
+.zb-cal-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px; }
+.zb-cal-mode .zb-i { width: 14px; height: 14px; }
+
+/* —— 录入区：标题行 + 满宽自适应输入框 —— */
+.zb-entry-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.zb-entry-head .zb-entry-title { margin-bottom: 0; }
+.zb-input { width: 100%; box-sizing: border-box; min-height: 0; }
+
+/* 完成项保持可读：仅正文加删除线变淡，tag/属性胶囊完整显示 */
+.zb-chip, .zb-field { text-decoration: none; vertical-align: 1px; }
+
+/* 标题版本号：更小更暗 */
+.zb-ver { margin-left: 6px; font-size: 10px; font-weight: 400; color: var(--text-faint); letter-spacing: 0; vertical-align: 2px; }
+
+/* 标签行不折行 */
+.zb-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.zb-tabs::-webkit-scrollbar { display: none; }
+.zb-tab { white-space: nowrap; flex-shrink: 0; }
+
+/* 标题与版本号靠下对齐 */
+.zb-entry-title { display: flex; align-items: flex-end; gap: 6px; }
+.zb-ver { margin-left: 0; vertical-align: 0; }
+
+/* 页签组外框：视图区分 */
+.zb-tabs { border: 1px solid var(--background-modifier-border); background: var(--background-secondary); border-radius: 10px; padding: 4px 5px; }
+.zb-tab { background: transparent; }
+.zb-tab:hover { background: var(--background-modifier-hover); }
+
+/* 删除按钮：悬浮变红 */
+.zb-del:hover { color: var(--text-error); }
+
+/* 多行任务正文换行显示 */
+.zb-body { white-space: pre-line; }
+
+/* —— 提醒浮窗：正文 + 关闭按钮（v1.0.42） —— */
+.zb-notice { display: flex; align-items: flex-start; gap: 10px; }
+.zb-notice-body { flex: 1; min-width: 0; }
+.zb-notice-line2 { font-size: var(--font-ui-smaller); opacity: 0.65; margin-top: 2px; }
+.zb-notice-close { flex: none; cursor: pointer; opacity: 0.5; padding: 1px; }
+.zb-notice-close:hover { opacity: 1; }
+.zb-notice-close .zb-i { width: 14px; height: 14px; }
+
+/* —— 设置页分组标题 —— */
+.zb-setting-heading { font-weight: var(--font-semibold); color: var(--text-normal); font-size: var(--font-ui-medium); margin: 18px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--background-modifier-border); }
+.zb-setting-heading:first-of-type { margin-top: 4px; }
+
+/* —— 设置页子导航 + 热键表 —— */
+.zb-set-nav { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--background-modifier-border); }
+.zb-set-nav-btn { background: transparent; border: none; box-shadow: none; cursor: pointer; color: var(--text-muted); padding: 6px 12px; font-size: var(--font-ui-medium); border-bottom: 2px solid transparent; }
+.zb-set-nav-btn:hover { color: var(--text-normal); }
+.zb-set-nav-btn.is-active { color: var(--text-normal); font-weight: var(--font-semibold); border-bottom-color: var(--interactive-accent); }
+.zb-hk-table { width: 100%; border-collapse: collapse; font-size: var(--font-ui-small); margin-top: 8px; }
+.zb-hk-table th, .zb-hk-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--background-modifier-border); }
+.zb-hk-table th { color: var(--text-muted); font-weight: var(--font-semibold); }
+.zb-hk-table td:nth-child(2) { font-family: var(--font-monospace); }
+
+/* —— 任务行三点操作菜单 —— */
+.zb-body { cursor: pointer; }
+.zb-menu { min-width: 124px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 8px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,0.25)); padding: 4px; z-index: 1000; }
+.zb-menu-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-normal); font-size: var(--font-ui-small); }
+.zb-menu-item:hover { background: var(--background-modifier-hover); }
+.zb-menu-item .zb-i { width: 14px; height: 14px; flex: none; }
+
+/* 统计标签可点击搜索 */
+.zb-tagstat { cursor: pointer; }
+.zb-tagstat:hover { outline: 1px solid var(--interactive-accent); outline-offset: -1px; }
+
+/* 列表项标签可点击搜索 */
+.zb-chip-link { cursor: pointer; }
+.zb-chip-link:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+
+/* 已完成分组日期可点击打开日记 */
+.zb-date-link { cursor: pointer; }
+.zb-date-link:hover { color: var(--interactive-accent); text-decoration: underline; }
+
+/* —— 移动端：键盘弹出时保持内容可用 —— */
+.zb-preview:empty { display: none; }
+.is-mobile .zb-root { height: 100%; overflow-y: auto; gap: 8px; padding: 8px 10px 16px; }
+.is-mobile .zb-entry { padding: 9px 10px; border-radius: 10px; }
+.is-mobile .zb-tabs { position: sticky; top: 0; z-index: 6; background: var(--background-primary); padding: 4px 0; margin: -4px 0; }
+.is-mobile .zb-panel { flex: none; min-height: 55vh; overflow: visible; }
+.is-mobile .zb-entry, .is-mobile .zb-tabs { flex-shrink: 0; }
+
+/* —— OB 主题确认框 —— */
+.zb-confirm h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+.zb-confirm-body { white-space: pre-wrap; font-size: 13.5px; color: var(--text-normal); line-height: 1.6; }
+.zb-confirm-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.zb-cal-badge { gap: clamp(1px, 3cqw, 3px); }
+
+/* —— 日历周标题：三档（t1=年月+周 t2=仅年月）；按钮恒显示 —— */
+.zb-nav-label { white-space: nowrap; }
+.zb-lb-mid, .zb-lb-mid2 { display: none; }
+.zb-nav-label.zb-lb-t1 .zb-lb-full { display: none; }
+.zb-nav-label.zb-lb-t1 .zb-lb-mid { display: inline; }
+.zb-nav-label.zb-lb-t2 .zb-lb-full { display: none; }
+.zb-nav-label.zb-lb-t2 .zb-lb-mid2 { display: inline; }
+.zb-cal-bar { flex-wrap: nowrap; }
+.zb-cal-bar > *:not(.zb-nav-label) { flex-shrink: 0; }
+.zb-cal-bar .zb-nav-label { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+
+/* —— 设置页头部：名称与文案 —— */
+.zb-set-head { padding: 2px 0 14px; margin-bottom: 10px; border-bottom: 1px solid var(--background-modifier-border); }
+.zb-set-title { font-size: 20px; font-weight: 600; letter-spacing: 1px; color: var(--text-normal); }
+.zb-set-sub { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+.zb-set-slogan { margin-top: 2px; font-size: 12.5px; color: var(--text-muted); letter-spacing: 2px; }
+.zb-set-quote { margin-top: 8px; font-size: 12px; color: var(--text-faint); }
+.zb-set-author { margin-top: 10px; font-size: 12px; color: var(--text-faint); letter-spacing: 1px; }
+/* 移动端三点按钮热区加大（多余触发保护） */
+.is-mobile .zb-more { padding: 6px; margin: -6px -2px; border-radius: 6px; }
+/* 设置页标题：与面板标题同款版本号风格 */
+.zb-set-title { display: flex; align-items: flex-end; gap: 6px; }
