@@ -149,15 +149,23 @@ export class XingzhiView extends ItemView {
     this.syncCalRefs();
     this.refresh();
   }
-  // 相邻日记跳转：只在已存在的日记日期间前进/后退
-  navDay(delta: number) {
-    const dates = this.listDiaryDates();
+  // 相邻日记跳转：只在已存在的日记日期间前进/后退；openOnly=true 时进一步只在「有待办任务」的日期间跳，无待办的日记自动跳过
+  navDay(delta: number, openOnly = false) {
+    let dates = this.listDiaryDates();
+    if (openOnly) {
+      const openDates = new Set<string>();
+      for (const t of this.plugin.index.allTasks()) if (!t.checked) openDates.add(t.date);
+      dates = dates.filter((d) => openDates.has(d));
+    }
     let target: string | null = null;
     if (delta > 0) { const n = dates.filter((d) => d > this.selectedDate); target = n.length ? n[0] : null; }
     else { const n = dates.filter((d) => d < this.selectedDate); target = n.length ? n[n.length - 1] : null; }
     if (!target) {
       this.boundaryNotice?.hide();
-      this.boundaryNotice = new Notice(delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记", 2500);
+      const msg = openOnly
+        ? (delta > 0 ? "后面没有带待办的日记了" : "前面没有带待办的日记了")
+        : (delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记");
+      this.boundaryNotice = new Notice(msg, 2500);
       return;
     }
     this.applyDate(target);
@@ -600,10 +608,10 @@ export class XingzhiView extends ItemView {
   }
 
   private renderToday(host: HTMLElement) {
-    // 移动端任务列表区横向滑动：左滑=下一篇、右滑=上一篇日记（navDay 相邻跳，尽头自会 Notice）；
+    // 移动端任务列表区横向滑动：左滑=下一篇、右滑=上一篇「带待办的日记」（无待办的自动跳过，尽头自会 Notice）；
     // 起点落在任务行上时不介入，让位给任务行左滑删除；横向判定后优先于收右栏
     this.attachHSwipe(host, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
-      this.navDay(dir);
+      this.navDay(dir, true);
       this.keepRightDrawer();
     });
     const bar = host.createDiv({ cls: "zb-bar" });
@@ -812,9 +820,9 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
-    // 日历页下方任务列表区同样横滑翻日记（左滑=下一篇、右滑=上一篇）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
+    // 日历页下方任务列表区同样横滑翻「带待办的日记」（左滑=下一篇、右滑=上一篇，无待办的跳过）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
     this.attachHSwipe(sec, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
-      this.navDay(dir);
+      this.navDay(dir, true);
       this.keepRightDrawer();
     });
     sec.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });

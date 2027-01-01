@@ -40,6 +40,8 @@
 
 /* 确认弹窗同样必须压过移动端右栏抽屉，否则删除确认看不见、流程卡在等待确认 */
 .is-mobile .modal-container { z-index: 100000; }
+/* Obsidian 标准轻提示（Notice）同样要盖过右栏抽屉，边界/操作反馈才看得见 */
+.is-mobile .notice-container { z-index: 100000; }
 .zb-check { margin-top: 3px; }
 .zb-time { font-size: 12px; font-weight: 600; color: var(--interactive-accent); background: var(--background-modifier-hover); padding: 1px 6px; border-radius: 6px; white-space: nowrap; margin-top: 1px; }
 .zb-title { flex: 1; font-size: 13px; line-height: 1.5; word-break: break-all; }

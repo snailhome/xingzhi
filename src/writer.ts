@@ -142,6 +142,6 @@ export class TaskWriter {
       return lines.join("\n");
     });
     if (failed) new Notice("任务行已被修改，未执行删除，请刷新后重试", 6000);
-    else { await this.index.forceScan(file); new Notice("已删除任务"); }
+    else { await this.index.forceScan(file); new Notice("已删除任务", 2500); }
   }
 }
