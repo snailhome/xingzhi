@@ -136,6 +136,13 @@ export class XingzhiView extends ItemView {
     return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
+  // 轻提示统一入口：给原生 Notice 挂主题适配类，用面板同款卡片底色/描边+主题强调色左沿，替代默认深色气泡
+  private notice(msg: string, ms?: number): Notice {
+    const n = new Notice(msg, ms);
+    n.noticeEl.addClass("zb-tnotice");
+    return n;
+  }
+
   private iconBtn(parent: HTMLElement, cls: string, icon: string, tip: string, onClick: () => void): HTMLButtonElement {
     const b = parent.createEl("button", { cls: "zb-ibtn " + cls, attr: { title: tip, "aria-label": tip } });
     setIcon(b, icon);
@@ -193,7 +200,7 @@ export class XingzhiView extends ItemView {
       const msg = openOnly
         ? (delta > 0 ? "后面没有带待办的日记了" : "前面没有带待办的日记了")
         : (delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记");
-      this.boundaryNotice = new Notice(msg, 2500);
+      this.boundaryNotice = this.notice(msg, 2500);
       return;
     }
     this.applyDate(target);
@@ -369,7 +376,7 @@ export class XingzhiView extends ItemView {
     let phase = 0, t1 = 0, t2 = 0;
     const del = this.swipeBtn(actions, "trash", "删除", async () => {
       if (!row.hasClass("zb-swipe-open")) return; // 未锁定滑开时按钮不可操作
-      if (phase === 1) { new Notice("请待提示消失、按钮变红后再点确认", 1500); return; } // 灰色期点击不生效但有提示
+      if (phase === 1) { this.notice("请待提示消失、按钮变红后再点确认", 1500); return; } // 灰色期点击不生效但有提示
       if (phase === 2) {
         this.closeSwipes();
         await this.plugin.writer.remove(t);
@@ -378,7 +385,7 @@ export class XingzhiView extends ItemView {
       phase = 1;
       del.el.addClass("is-waiting");
       del.label.setText("确认…");
-      new Notice("提示消失后点红色按钮确认删除", 2500);
+      this.notice("提示消失后点红色按钮确认删除", 2500);
       t1 = window.setTimeout(() => {
         if (phase !== 1) return;
         phase = 2;
@@ -397,11 +404,17 @@ export class XingzhiView extends ItemView {
     };
 
     const W = XingzhiView.SWIPE_W;
-    let sx = 0, sy = 0, base = 0, dragging = false, decided = false;
+    let sx = 0, sy = 0, base = 0, dragging = false, decided = false, thr = 0;
     row.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch") return;
+      // 防御自愈：上一次松手事件被 WebView 吞掉时卡片可能卡在半开位，重新按下先归位再起手
+      if (this.swipeRowEl !== row && inner.style.transform) {
+        inner.setCssStyles({ transform: "" });
+        inner.removeClass("zb-row-lit");
+      }
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
       base = this.swipeRowEl === row ? -W : 0;
+      thr = Math.min(W, Math.max(40, row.clientWidth / 3)); // 锁定阈值：约任务项 1/3 宽，按下时取一次
       inner.setCssStyles({ transition: "none" });
     });
     row.addEventListener("pointermove", (e) => {
@@ -415,15 +428,16 @@ export class XingzhiView extends ItemView {
       // 露出式：只有上层卡片跟手左移，垫底按钮原地不动，起步即露出删除
       const x = Math.max(-W, Math.min(0, base + dx));
       inner.setCssStyles({ transform: "translateX(" + x + "px)" });
+      inner.toggleClass("zb-row-lit", x <= -thr); // 滑到锁定阈值即亮左边框，与 v1.2.30 翻页到位亮边同口径
     });
     const finish = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
       const x = base + (e.clientX - sx);
       inner.setCssStyles({ transition: "" });
+      inner.removeClass("zb-row-lit"); // 到位亮灯只是过程提示，松手即熄
       if (decided) {
-        // 锁定阈值：约任务项长度的 1/3（不超过操作区总宽），锁定后按钮才可点
-        const thr = Math.min(W, Math.max(40, row.clientWidth / 3));
+        // 未到位自动滑回关闭位（transition 恢复后 transform 归零即动画回弹），到位吸附全开
         const open = x <= -thr;
         this.setRowSwipe(row, inner, open);
         if (open) this.armSwipeOutside(row, inner);
@@ -435,6 +449,7 @@ export class XingzhiView extends ItemView {
     row.addEventListener("pointercancel", () => {
       dragging = false;
       inner.setCssStyles({ transition: "" });
+      inner.removeClass("zb-row-lit");
       this.setRowSwipe(row, inner, this.swipeRowEl === row);
     });
   }
@@ -450,7 +465,7 @@ export class XingzhiView extends ItemView {
       // 避免无效点击（如灰色期）把紧随其后的第一次有效点击一起吞掉
       if (viaClick && Date.now() - lastPu < 700) return;
       if (!viaClick) lastPu = Date.now();
-      void act().catch((err) => { new Notice("操作失败：" + (err instanceof Error ? err.message : String(err)), 6000); });
+      void act().catch((err) => { this.notice("操作失败：" + (err instanceof Error ? err.message : String(err)), 6000); });
     };
     let sx = 0, sy = 0, st = 0;
     btn.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
@@ -495,7 +510,7 @@ export class XingzhiView extends ItemView {
   // 点击任务正文：打开日记并把光标定位到该任务行
   private async openAndReveal(t: Task) {
     const f = this.plugin.app.vault.getAbstractFileByPath(t.path);
-    if (!(f instanceof TFile)) { new Notice("找不到日记文件", 4000); return; }
+    if (!(f instanceof TFile)) { this.notice("找不到日记文件", 4000); return; }
     const leaf = this.plugin.app.workspace.getLeaf(false);
     await leaf.openFile(f);
     if (Platform.isMobileApp) this.keepRightDrawer();
@@ -521,14 +536,20 @@ export class XingzhiView extends ItemView {
 
   // 移动端可靠点击：以 pointerdown/up 合成轻点判定，绕过被 WebView 吞掉的 click
   private bindTap(el: HTMLElement, fn: () => unknown): void {
-    let sx = 0, sy = 0, st = 0;
+    let sx = 0, sy = 0, st = 0, last = 0;
+    const go = () => {
+      const now = Date.now();
+      if (now - last < 700) return; // 双通道去重：pointerup 先到则 click 抑制，反之亦然
+      last = now;
+      void Promise.resolve(fn()).catch(() => { /* 异步操作异常不阻断界面 */ });
+    };
     el.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
     el.addEventListener("pointerup", (e) => {
       e.stopPropagation();
-      if (Date.now() - st < 600 && Math.abs(e.clientX - sx) < 12 && Math.abs(e.clientY - sy) < 12) {
-        void Promise.resolve(fn()).catch(() => { /* 异步操作异常不阻断界面 */ });
-      }
+      if (Date.now() - st < 600 && Math.abs(e.clientX - sx) < 12 && Math.abs(e.clientY - sy) < 12) go();
     });
+    // click 兜底：移动端 WebView 偶发吞掉 pointerup（如 ? 技巧入口点了没反应），双通道保证即时响应
+    el.addEventListener("click", (e) => { e.stopPropagation(); go(); });
   }
 
   // 移动端：面板内打开文件时 Obsidian 会自动收起右栏抽屉，这里立即恢复——
@@ -901,7 +922,7 @@ export class XingzhiView extends ItemView {
         }
       }, 120);
     } catch {
-      new Notice("打开全局搜索失败，请手动搜索：" + q, 5000);
+      this.notice("打开全局搜索失败，请手动搜索：" + q, 5000);
     }
   }
 
@@ -1008,19 +1029,19 @@ export class XingzhiView extends ItemView {
     const toClipboard = async (text: string, n: number) => {
       try {
         await navigator.clipboard.writeText(text);
-        new Notice("已复制 " + n + " 条任务", 2500);
+        this.notice("已复制 " + n + " 条任务", 2500);
       } catch {
-        new Notice("复制失败，请在日记中手动复制");
+        this.notice("复制失败，请在日记中手动复制");
       }
     };
     copyBtn.addEventListener("click", () => {
       const items = targets();
-      if (!items.length) { new Notice("当前没有可复制的任务", 2500); return; }
+      if (!items.length) { this.notice("当前没有可复制的任务", 2500); return; }
       void toClipboard(items.map((t) => t.raw.trim()).join("\n"), items.length);
     });
     const onSave = async () => {
       const items = targets();
-      if (!items.length) { new Notice("当前没有可保存的任务", 2500); return; }
+      if (!items.length) { this.notice("当前没有可保存的任务", 2500); return; }
       const path = "笔记/行止存档.md";
       const existing = this.plugin.app.vault.getAbstractFileByPath(path);
       const range = (this.doneFrom || "起·不限") + " ~ " + (this.doneTo || "止·不限");
@@ -1032,7 +1053,7 @@ export class XingzhiView extends ItemView {
         await this.plugin.app.vault.create(path, "# 行止存档\n\n" + head + bodyText);
       }
       this.doneSel.clear();
-      new Notice("已保存 " + items.length + " 条到 " + path, 3000);
+      this.notice("已保存 " + items.length + " 条到 " + path, 3000);
       const f = this.plugin.app.vault.getAbstractFileByPath(path);
       if (f instanceof TFile) await this.plugin.app.workspace.getLeaf(false).openFile(f);
     };

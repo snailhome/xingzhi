@@ -298,3 +298,19 @@
 .zb-root { transition: box-shadow .15s ease; }
 .zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
 .zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }
+
+/* —— 任务行左滑到位亮左边框（v1.2.33，用户要求）：跟手拖过锁定阈值时，上层卡片左缘亮起，
+   与 v1.2.30 翻页到位亮边同口径；未到位松手则动画滑回，不卡半开位 —— */
+.zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
+.zb-task-inner.zb-row-lit { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 16px 0 20px -14px var(--interactive-accent); }
+
+/* —— 轻提示主题化（v1.2.33，用户要求）：默认深色 Notice 气泡与主题脱节，改用面板同款卡片底色/
+   描边 + 强调色左沿，随明暗主题自适应。选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
+.notice.zb-tnotice {
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  box-shadow: var(--shadow-m, 0 6px 24px rgba(0,0,0,.28));
+}
+.notice.zb-tnotice.notice-body { color: var(--text-normal); }
