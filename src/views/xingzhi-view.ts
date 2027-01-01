@@ -197,8 +197,9 @@ export class XingzhiView extends ItemView {
     if (this.tab !== "calendar") this.tab = "calendar";
     this.renderShell();
   }
+  // 选中日一变，周/月两引用同时跟随（v1.2.22）：滑动/箭头/打开日记切到相邻篇跨周或跨月时，日历视图必切到相应时段
   private syncCalRefs() {
-    if (this.calMode === "week") this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
+    this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
     this.monthRef = moment(this.selectedDate, "YYYY-MM-DD").startOf("month");
   }
 
@@ -585,6 +586,11 @@ export class XingzhiView extends ItemView {
       if (ds >= endStr) break; // 无日记：保持时段首日，列表显示为空
     }
     this.selectedDate = hit;
+    // 两视图引用交叉跟随（v1.2.22，用户要求滑动切日期时日历跟随、跨周/月切到相应时段）：
+    // 滑动翻日记走 navDay→applyDate→syncCalRefs 已同步当前模式；这里补另一模式的引用，
+    // 保证换周/月切近后（如跨月周落点）两视图与选中日指向同一时段
+    if (this.calMode === "week") this.monthRef = moment(this.selectedDate, "YYYY-MM-DD").startOf("month");
+    else this.weekRef = moment(this.selectedDate, "YYYY-MM-DD");
   }
 
   // 移动端日历横向滑动：右滑=下一周/月，左滑=上一周/月（attachHSwipe 通用实现）。
