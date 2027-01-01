@@ -46,6 +46,7 @@ export class XingzhiView extends ItemView {
   private swipeInnerEl?: HTMLElement;
   private swipeCleanup?: () => void;
   private swipeArmReset?: () => void;
+  private swipeSwallow?: () => void; // 收回滑块时吞掉同一次轻点的 pointerup/click，避免误触发打开/勾选
   private tipShowTimer = 0;
   private tipHideTimer = 0;
   private tipEl?: HTMLElement;
@@ -508,12 +509,26 @@ export class XingzhiView extends ItemView {
     else if (this.swipeRowEl === row) { this.swipeRowEl = undefined; this.swipeInnerEl = undefined; }
   }
 
-  // 点击行外任意处收起展开的左滑操作区（捕获 pointerdown，不受内部 stopPropagation 影响）
+  // 滑开后点击"除操作按钮以外的任何位置"（卡片正文、复选框、标签、行外空白）都收回滑块，
+  // 并吸收这次轻点（吞掉同一次 pointerup/click），避免误触发打开日记/勾选/标签搜索；
+  // 捕获 pointerdown，不受内部 stopPropagation 影响
   private armSwipeOutside(row: HTMLElement, inner: HTMLElement): void {
     if (this.swipeCleanup) this.swipeCleanup();
     const outside = (e: Event) => {
-      if (e.target instanceof Node && row.contains(e.target)) return;
+      if (e.target instanceof Element && e.target.closest(".zb-swipe-btn")) return; // 点在滑开的按钮上：交给按钮处理，不收起
       this.closeSwipes();
+      e.stopPropagation(); // 吸收本次按下
+      const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener("pointerup", swallow, true);
+      document.addEventListener("click", swallow, true);
+      const clear = () => {
+        document.removeEventListener("pointerup", swallow, true);
+        document.removeEventListener("click", swallow, true);
+        if (this.swipeSwallow === clear) this.swipeSwallow = undefined;
+      };
+      if (this.swipeSwallow) this.swipeSwallow();
+      this.swipeSwallow = clear;
+      window.setTimeout(clear, 500);
     };
     window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
     this.swipeCleanup = () => document.removeEventListener("pointerdown", outside, true);
@@ -525,6 +540,7 @@ export class XingzhiView extends ItemView {
   private closeSwipes(): void {
     if (this.swipeArmReset) { this.swipeArmReset(); this.swipeArmReset = undefined; }
     if (this.swipeCleanup) { this.swipeCleanup(); this.swipeCleanup = undefined; }
+    if (this.swipeSwallow) { this.swipeSwallow(); this.swipeSwallow = undefined; }
     if (this.swipeRowEl && this.swipeInnerEl) {
       this.swipeRowEl.removeClass("zb-swipe-open");
       this.swipeInnerEl.setCssStyles({ transition: "", transform: "" });
