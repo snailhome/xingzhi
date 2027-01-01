@@ -172,8 +172,9 @@
 .zb-hk-table td:nth-child(2) { font-family: var(--font-monospace); }
 
 /* —— 任务行三点操作菜单 —— */
+/* 菜单挂在 body 上，z-index 必须压过移动端右栏抽屉，否则被抽屉盖住 */
 .zb-body { cursor: pointer; }
-.zb-menu { min-width: 124px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 8px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,0.25)); padding: 4px; z-index: 1000; }
+.zb-menu { min-width: 124px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 8px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,0.25)); padding: 4px; z-index: 100000; }
 .zb-menu-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--text-normal); font-size: var(--font-ui-small); }
 .zb-menu-item:hover { background: var(--background-modifier-hover); }
 .zb-menu-item .zb-i { width: 14px; height: 14px; flex: none; }
