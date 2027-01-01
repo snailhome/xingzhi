@@ -716,6 +716,11 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
+    // 日历页下方任务列表区同样横滑翻日记（右滑=下一篇、左滑=上一篇）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
+    this.attachHSwipe(sec, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
+      this.navDay(dir);
+      this.keepRightDrawer();
+    });
     sec.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
     this.renderTaskList(sec, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
