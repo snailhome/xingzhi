@@ -45,6 +45,7 @@ export class XingzhiView extends ItemView {
   private swipeRowEl?: HTMLElement;
   private swipeInnerEl?: HTMLElement;
   private swipeCleanup?: () => void;
+  private swipeArmReset?: () => void;
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -312,11 +313,28 @@ export class XingzhiView extends ItemView {
     const actions = row.createDiv({ cls: "zb-swipe" });
     actions.addEventListener("pointerdown", (e) => e.stopPropagation()); // 操作区内按下不启动行拖拽
     // 操作区预留三个按钮位（当前只放删除，靠右对齐）
-    this.swipeBtn(actions, "trash", "删除", async () => {
-      this.closeSwipes();
-      const ok = await zbConfirm(this.app, "删除任务", "确定删除这条任务？\n" + t.raw.trim());
-      if (!ok) return;
-      await this.plugin.writer.remove(t);
+    let armedAt = 0;
+    const del = this.swipeBtn(actions, "trash", "删除", async () => {
+      // 两步轻点确认：滑开+两点已足够防误触，且绕开移动端模态框被抽屉遮挡的历史问题
+      const now = Date.now();
+      if (now - armedAt < 3000) {
+        armedAt = 0;
+        this.closeSwipes();
+        await this.plugin.writer.remove(t);
+        return;
+      }
+      armedAt = now;
+      setIcon(del.el, "x");
+      del.label.setText("确认");
+      new Notice("再点一次以确认删除", 2500);
+      const reset = () => {
+        if (armedAt !== now) return;
+        armedAt = 0;
+        setIcon(del.el, "trash");
+        del.label.setText("删除");
+      };
+      window.setTimeout(reset, 3100);
+      this.swipeArmReset = reset;
     }, "is-danger");
 
     const W = XingzhiView.SWIPE_W;
@@ -326,25 +344,31 @@ export class XingzhiView extends ItemView {
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
       base = this.swipeRowEl === row ? -W : 0;
       inner.setCssStyles({ transition: "none" });
+      actions.setCssStyles({ transition: "none" });
     });
     row.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!decided) {
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragging = false; inner.setCssStyles({ transition: "" }); return; }
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragging = false; inner.setCssStyles({ transition: "" }); actions.setCssStyles({ transition: "" }); return; }
         if (Math.abs(dx) < 6) return;
         decided = true;
       }
+      // 操作按钮跟手滑入：滑动过程中就能看到
       const x = Math.max(-W, Math.min(0, base + dx));
       inner.setCssStyles({ transform: "translateX(" + x + "px)" });
+      actions.setCssStyles({ transform: "translateX(" + (W + x) + "px)" });
     });
     const finish = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
       const x = base + (e.clientX - sx);
       inner.setCssStyles({ transition: "" });
+      actions.setCssStyles({ transition: "", transform: "" });
       if (decided) {
-        const open = x <= -W / 2;
+        // 锁定阈值：约任务项长度的 1/3（不超过操作区总宽）
+        const thr = Math.min(W, Math.max(40, row.clientWidth / 3));
+        const open = x <= -thr;
         this.setRowSwipe(row, inner, open);
         if (open) this.armSwipeOutside(row, inner);
       } else if (this.swipeRowEl === row && Math.abs(e.clientY - sy) < 12) {
@@ -355,15 +379,16 @@ export class XingzhiView extends ItemView {
     row.addEventListener("pointercancel", () => {
       dragging = false;
       inner.setCssStyles({ transition: "" });
+      actions.setCssStyles({ transition: "", transform: "" });
       this.setRowSwipe(row, inner, this.swipeRowEl === row);
     });
   }
 
   // 左滑操作按钮：pointerup 轻点 + click 双通道触发，700ms 内去重，异常可见化提示
-  private swipeBtn(parent: HTMLElement, icon: string, label: string, act: () => Promise<void>, cls: string): void {
+  private swipeBtn(parent: HTMLElement, icon: string, label: string, act: () => Promise<void>, cls: string): { el: HTMLElement; label: HTMLElement } {
     const btn = parent.createDiv({ cls: "zb-swipe-btn " + cls });
     setIcon(btn, icon);
-    btn.createSpan({ cls: "zb-swipe-label", text: label });
+    const lab = btn.createSpan({ cls: "zb-swipe-label", text: label });
     let last = 0;
     const run = () => {
       const now = Date.now();
@@ -377,6 +402,7 @@ export class XingzhiView extends ItemView {
       if (Date.now() - st < 800 && Math.abs(e.clientX - sx) < 15 && Math.abs(e.clientY - sy) < 15) run();
     });
     btn.addEventListener("click", (e) => { e.stopPropagation(); run(); });
+    return { el: btn, label: lab };
   }
 
   private setRowSwipe(row: HTMLElement, inner: HTMLElement, open: boolean): void {
@@ -401,6 +427,7 @@ export class XingzhiView extends ItemView {
 
   // 刷新/关页/复用 DOM 前收起所有左滑展开态，避免幽灵偏移
   private closeSwipes(): void {
+    if (this.swipeArmReset) { this.swipeArmReset(); this.swipeArmReset = undefined; }
     if (this.swipeCleanup) { this.swipeCleanup(); this.swipeCleanup = undefined; }
     if (this.swipeRowEl && this.swipeInnerEl) {
       this.swipeRowEl.removeClass("zb-swipe-open");
