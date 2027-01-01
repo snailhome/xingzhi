@@ -42,6 +42,9 @@ export class XingzhiView extends ItemView {
   private rowMenuEl?: HTMLElement;
   private rowMenuBtn?: HTMLElement;
   private rowMenuCleanup?: () => void;
+  private swipeRowEl?: HTMLElement;
+  private swipeInnerEl?: HTMLElement;
+  private swipeCleanup?: () => void;
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -50,7 +53,7 @@ export class XingzhiView extends ItemView {
   getIcon() { return "check-square"; }
 
   async onOpen() { this.renderShell(); }
-  async onClose() { this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.contentEl.empty(); }
+  async onClose() { this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.closeSwipes(); this.contentEl.empty(); }
 
   private renderShell() {
     const root = this.contentEl;
@@ -229,7 +232,7 @@ export class XingzhiView extends ItemView {
     }
   }
 
-  refresh() { this.closeRowMenu(); if (this.titleNameEl) this.titleNameEl.setText(this.plugin.settings.viewTitle || PLUGIN_NAME); this.app.workspace.updateOptions(); if (this.panelEl && this.inputEl) this.renderPanel(); }
+  refresh() { this.closeRowMenu(); this.closeSwipes(); if (this.titleNameEl) this.titleNameEl.setText(this.plugin.settings.viewTitle || PLUGIN_NAME); this.app.workspace.updateOptions(); if (this.panelEl && this.inputEl) this.renderPanel(); }
 
   private renderPanel() {
     const p = this.panelEl;
@@ -249,9 +252,13 @@ export class XingzhiView extends ItemView {
     for (const t of [...open, ...done]) this.renderTaskRow(host, t);
   }
 
+  private static readonly SWIPE_W = 112; // 左滑操作区宽度（px），与 styles.css 的 .zb-swipe 保持一致
+
   private renderTaskRow(host: HTMLElement, t: Task, sel?: { checked: boolean; onToggle: (on: boolean) => void }) {
     const row = host.createDiv({ cls: "zb-task" + (t.checked ? " is-done" : "") });
-    const cb = row.createEl("input", { type: "checkbox", cls: "zb-check" });
+    const mobile = Platform.isMobileApp;
+    const inner = mobile ? row.createDiv({ cls: "zb-task-inner" }) : row;
+    const cb = inner.createEl("input", { type: "checkbox", cls: "zb-check" });
     if (sel) {
       // 已完成页：复选框仅表示选中，不改任务状态
       cb.checked = sel.checked;
@@ -268,8 +275,8 @@ export class XingzhiView extends ItemView {
       };
       cb.addEventListener("change", () => { void onToggle(); });
     }
-    if (t.time) row.createSpan({ cls: "zb-time", text: t.time });
-    const titleSpan = row.createSpan({ cls: "zb-title" });
+    if (t.time) inner.createSpan({ cls: "zb-time", text: t.time });
+    const titleSpan = inner.createSpan({ cls: "zb-title" });
     const bodyEl = titleSpan.createSpan({ cls: "zb-body", text: t.body || "（无正文）" });
     for (const tag of t.tags) {
       const chip = titleSpan.createSpan({ cls: "zb-chip zb-chip-link", text: "#" + tag });
@@ -279,11 +286,16 @@ export class XingzhiView extends ItemView {
     for (const f of t.fields) titleSpan.createSpan({ cls: "zb-field", text: f.key + " :: " + f.value });
     if (!t.date) {
       const m = t.path.match(/(\d{4}-\d{2}-\d{2})/);
-      if (m) row.createSpan({ cls: "zb-date", text: m[1] });
+      if (m) inner.createSpan({ cls: "zb-date", text: m[1] });
     }
     // 打开定位只响应正文点击；标签走搜索，时间/属性/日期/复选框等其它区域不响应
     bodyEl.setAttr("title", t.raw.trim());
     this.bindTap(bodyEl, () => void this.openAndReveal(t));
+    if (mobile) {
+      // 移动端：左滑从右侧滑出操作按钮，不再使用弹出菜单
+      this.attachRowSwipe(row, inner, t);
+      return;
+    }
     const moreBtn = row.createSpan({ cls: "zb-open zb-more" });
     setIcon(moreBtn, "more-vertical");
     moreBtn.setAttr("title", "操作");
@@ -292,6 +304,94 @@ export class XingzhiView extends ItemView {
       this.openRowMenu(moreBtn, t);
     });
     moreBtn.addEventListener("click", (e) => e.stopPropagation());
+  }
+
+  // 移动端左滑手势：横向位移确认后内容层跟手平移露出操作区，松手按方向吸附；
+  // 先纵向拖动判定为滚动立即让位，轻点已展开的行也可收起
+  private attachRowSwipe(row: HTMLElement, inner: HTMLElement, t: Task): void {
+    const actions = row.createDiv({ cls: "zb-swipe" });
+    const btn = actions.createDiv({ cls: "zb-swipe-btn is-danger" });
+    setIcon(btn, "trash");
+    btn.createSpan({ cls: "zb-swipe-label", text: "删除" });
+    const doDelete = async () => {
+      this.closeSwipes();
+      const ok = await zbConfirm(this.app, "删除任务", "确定删除这条任务？\n" + t.raw.trim());
+      if (!ok) return;
+      await this.plugin.writer.remove(t);
+      this.plugin.refreshViews();
+    };
+    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    this.bindTap(btn, () => { void doDelete(); });
+
+    const W = XingzhiView.SWIPE_W;
+    let sx = 0, sy = 0, base = 0, dragging = false, decided = false;
+    row.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
+      base = this.swipeRowEl === row ? -W : 0;
+      inner.setCssStyles({ transition: "none" });
+    });
+    row.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!decided) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dragging = false; inner.setCssStyles({ transition: "" }); return; }
+        if (Math.abs(dx) < 6) return;
+        decided = true;
+      }
+      const x = Math.max(-W, Math.min(0, base + dx));
+      inner.setCssStyles({ transform: "translateX(" + x + "px)" });
+    });
+    const finish = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      const x = base + (e.clientX - sx);
+      inner.setCssStyles({ transition: "" });
+      if (decided) {
+        const open = x <= -W / 2;
+        this.setRowSwipe(row, inner, open);
+        if (open) this.armSwipeOutside(row, inner);
+      } else if (this.swipeRowEl === row && Math.abs(e.clientY - sy) < 12) {
+        this.closeSwipes(); // 轻点展开中的行 = 收起
+      }
+    };
+    row.addEventListener("pointerup", finish);
+    row.addEventListener("pointercancel", () => {
+      dragging = false;
+      inner.setCssStyles({ transition: "" });
+      this.setRowSwipe(row, inner, this.swipeRowEl === row);
+    });
+  }
+
+  private setRowSwipe(row: HTMLElement, inner: HTMLElement, open: boolean): void {
+    row.toggleClass("zb-swipe-open", open);
+    inner.setCssStyles({ transform: open ? "translateX(-" + XingzhiView.SWIPE_W + "px)" : "" });
+    if (open) { this.swipeRowEl = row; this.swipeInnerEl = inner; }
+    else if (this.swipeRowEl === row) { this.swipeRowEl = undefined; this.swipeInnerEl = undefined; }
+  }
+
+  // 点击行外任意处收起展开的左滑操作区（捕获 pointerdown，不受内部 stopPropagation 影响）
+  private armSwipeOutside(row: HTMLElement, inner: HTMLElement): void {
+    if (this.swipeCleanup) this.swipeCleanup();
+    const outside = (e: Event) => {
+      if (e.target instanceof Node && row.contains(e.target)) return;
+      this.closeSwipes();
+    };
+    window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+    this.swipeCleanup = () => document.removeEventListener("pointerdown", outside, true);
+    this.swipeRowEl = row;
+    this.swipeInnerEl = inner;
+  }
+
+  // 刷新/关页/复用 DOM 前收起所有左滑展开态，避免幽灵偏移
+  private closeSwipes(): void {
+    if (this.swipeCleanup) { this.swipeCleanup(); this.swipeCleanup = undefined; }
+    if (this.swipeRowEl && this.swipeInnerEl) {
+      this.swipeRowEl.removeClass("zb-swipe-open");
+      this.swipeInnerEl.setCssStyles({ transition: "", transform: "" });
+    }
+    this.swipeRowEl = undefined;
+    this.swipeInnerEl = undefined;
   }
   // 点击任务正文：打开日记并把光标定位到该任务行
   private async openAndReveal(t: Task) {
