@@ -416,7 +416,10 @@ export class XingzhiView extends ItemView {
       try { row.setPointerCapture(e.pointerId); } catch { /* 捕获失败降级到隐式捕获 */ }
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
       base = this.swipeRowEl === row ? -W : 0;
-      thr = Math.min(W, Math.max(40, row.clientWidth / 3)); // 锁定阈值：约任务项 1/3 宽，按下时取一次
+      // 到位阈值 = 已排按钮个数 × 单按钮宽度：滑过全部露出的按钮即到位（当前 1 个删除 = 56px），不再按行宽 1/3
+      const btns = actions.querySelectorAll<HTMLElement>(".zb-swipe-btn");
+      const btnW = btns.length ? btns[0].offsetWidth : 56;
+      thr = Math.min(W, btns.length * btnW);
       inner.setCssStyles({ transition: "none" });
     });
     row.addEventListener("pointermove", (e) => {
@@ -430,7 +433,7 @@ export class XingzhiView extends ItemView {
       // 露出式：只有上层卡片跟手左移，垫底按钮原地不动，起步即露出删除
       const x = Math.max(-W, Math.min(0, base + dx));
       inner.setCssStyles({ transform: "translateX(" + x + "px)" });
-      inner.toggleClass("zb-row-lit", x <= -thr); // 滑到锁定阈值即亮左边框，与 v1.2.30 翻页到位亮边同口径
+      inner.toggleClass("zb-row-lit", x <= -thr); // 滑过全部按钮宽度即亮卡片右侧边框，作为到位指示
     });
     const finish = (e: PointerEvent) => {
       if (!dragging) return;

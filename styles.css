@@ -26,7 +26,7 @@
 /* 移动端左滑操作：上层卡片跟手移开、垫底按钮原地露出（宽度与视图 SWIPE_W=168 同步，容纳三按钮） */
 .zb-task { position: relative; overflow: hidden; }
 .is-mobile .zb-task { padding: 0; touch-action: pan-y; }
-.zb-task-inner { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; background: var(--background-secondary); transition: transform .18s ease; }
+.zb-task-inner { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px 10px; background: var(--background-secondary); border-radius: 0 10px 10px 0; transition: transform .18s ease; }
 .zb-swipe { position: absolute; top: 0; right: 0; bottom: 0; width: 168px; display: flex; justify-content: flex-end; }
 /* 未锁定滑开的行：露出的按钮只是预告，不可点击；锁定（zb-swipe-open）后才有操作 */
 .is-mobile .zb-task:not(.zb-swipe-open) .zb-swipe { pointer-events: none; }
@@ -293,10 +293,10 @@
 .zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
 .zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }
 
-/* —— 任务行左滑到位亮左边框（v1.2.33，用户要求）：跟手拖过锁定阈值时，上层卡片左缘亮起，
-   与 v1.2.30 翻页到位亮边同口径；未到位松手则动画滑回，不卡半开位 —— */
+/* —— 任务行左滑到位亮右边框（v1.2.33 左侧 → v1.2.34 改右侧，用户要求）：卡片是"滑块"，滑过全部按钮宽度
+   时其右侧边缘（紧邻露出按钮）亮起主题色，作为到位指示；卡片右侧同时带圆角更像滑块把手 —— */
 .zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
-.zb-task-inner.zb-row-lit { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 16px 0 20px -14px var(--interactive-accent); }
+.zb-task-inner.zb-row-lit { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -16px 0 20px -14px var(--interactive-accent); }
 
 /* —— 轻提示主题化（v1.2.33，用户要求）：默认深色 Notice 气泡与主题脱节，改用面板同款卡片底色/
    描边 + 强调色左沿，随明暗主题自适应。选择器用 .notice.zb-tnotice（双类）压过核心 .notice 单类，免 !important —— */
