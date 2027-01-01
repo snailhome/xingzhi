@@ -284,6 +284,14 @@
 .zb-selpill .zb-sel-caret { position: absolute; right: 7px; display: flex; align-items: center; color: var(--text-muted); pointer-events: none; }
 .zb-selpill .zb-sel-caret .zb-i { width: 13px; height: 13px; }
 
+/* —— 输入框呼吸灯提醒（v1.2.32）：不定时把边框高亮呼吸两次后复原，提示录入入口，不抢焦点 —— */
+@keyframes zb-input-breathe {
+  0%, 25%, 55%, 100% { border-color: var(--background-modifier-border); box-shadow: none; }
+  40% { border-color: var(--interactive-accent); box-shadow: 0 0 12px -3px var(--interactive-accent); }
+  70% { border-color: var(--interactive-accent); box-shadow: 0 0 12px -3px var(--interactive-accent); }
+}
+.zb-input.zb-pulse { animation: zb-input-breathe 2.6s ease-in-out; }
+
 /* —— 横滑到位边缘提示（v1.2.30）—— */
 /* 拖拽幅度越过翻页阈值时，面板对应侧边缘点亮（左滑亮左缘、右滑亮右缘），回落或松手即灭。
    用 .zb-root 的 inset box-shadow：滚动容器的自身阴影钉在可视边框上，不随内容滚动 */

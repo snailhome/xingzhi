@@ -52,6 +52,7 @@ export class XingzhiView extends ItemView {
   private lastTip = -1;
   private boundaryNotice?: Notice; // 边界/尽头轻提示，滑动开始时清掉，避免残留到下一次手势过程中
   private helpEl?: HTMLElement; // 面板左下角常驻 "?" 技巧入口
+  private inputPulseTimer = 0; // 输入框呼吸灯提醒定时器
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -59,10 +60,11 @@ export class XingzhiView extends ItemView {
   getDisplayText() { return this.plugin.settings.viewTitle || PLUGIN_NAME; }
   getIcon() { return "check-square"; }
 
-  async onOpen() { this.renderShell(); this.scheduleTip(12000, 40000); }
+  async onOpen() { this.renderShell(); this.scheduleTip(12000, 40000); this.scheduleInputPulse(); }
   async onClose() {
     window.clearTimeout(this.tipShowTimer);
     window.clearTimeout(this.tipHideTimer);
+    window.clearTimeout(this.inputPulseTimer);
     this.tabsRO?.disconnect(); this.calBarRO?.disconnect(); this.closeRowMenu(); this.closeSwipes(); this.contentEl.empty();
   }
 
@@ -544,6 +546,20 @@ export class XingzhiView extends ItemView {
   }
 
   // —— 操作技巧浮条：视图打开期间不定时随机弹一则（≤2 行），10 秒自动收起，可刷新/关闭 ——
+  // 输入框呼吸灯提醒（v1.2.32，用户要求）：视图打开期间每 3~8 分钟随机，边框高亮呼吸一次，提示"在这里输入"；
+  // 正在输入（焦点在框内）时不打扰
+  private scheduleInputPulse() {
+    window.clearTimeout(this.inputPulseTimer);
+    this.inputPulseTimer = window.setTimeout(() => {
+      const el = this.inputEl;
+      if (el && this.contentEl.isShown() && document.activeElement !== el) {
+        el.addClass("zb-pulse");
+        window.setTimeout(() => el.removeClass("zb-pulse"), 2800);
+      }
+      this.scheduleInputPulse();
+    }, 180000 + Math.random() * 300000);
+  }
+
   private scheduleTip(minMs: number, maxMs: number) {
     window.clearTimeout(this.tipShowTimer);
     this.tipShowTimer = window.setTimeout(() => {
