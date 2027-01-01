@@ -404,7 +404,6 @@ export class XingzhiView extends ItemView {
       this.swipeArmReset = undefined;
     };
 
-    const W = XingzhiView.SWIPE_W;
     let sx = 0, sy = 0, base = 0, dragging = false, decided = false, thr = 0;
     row.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch") return;
@@ -415,11 +414,10 @@ export class XingzhiView extends ItemView {
       }
       try { row.setPointerCapture(e.pointerId); } catch { /* 捕获失败降级到隐式捕获 */ }
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
-      base = this.swipeRowEl === row ? -W : 0;
-      // 到位阈值 = 已排按钮个数 × 单按钮宽度：滑过全部露出的按钮即到位（当前 1 个删除 = 56px），不再按行宽 1/3
-      const btns = actions.querySelectorAll<HTMLElement>(".zb-swipe-btn");
-      const btnW = btns.length ? btns[0].offsetWidth : 56;
-      thr = Math.min(W, btns.length * btnW);
+      // 到位阈值 = 已排按钮组宽度：卡片右缘滑到按钮左侧即到位（当前 1 个删除 = 56px），
+      // 拖拽最多滑到该位、不暴露未排按钮的空预留位
+      thr = this.swipeReveal(row);
+      base = this.swipeRowEl === row ? -thr : 0;
       inner.setCssStyles({ transition: "none" });
     });
     row.addEventListener("pointermove", (e) => {
@@ -430,10 +428,10 @@ export class XingzhiView extends ItemView {
         if (Math.abs(dx) < 6) return;
         decided = true;
       }
-      // 露出式：只有上层卡片跟手左移，垫底按钮原地不动，起步即露出删除
-      const x = Math.max(-W, Math.min(0, base + dx));
+      // 露出式：只有上层卡片跟手左移，垫底按钮原地不动；最多滑到按钮左缘（不暴露空预留位）
+      const x = Math.max(-thr, Math.min(0, base + dx));
       inner.setCssStyles({ transform: "translateX(" + x + "px)" });
-      inner.toggleClass("zb-row-lit", x <= -thr); // 滑过全部按钮宽度即亮卡片右侧边框，作为到位指示
+      inner.toggleClass("zb-row-lit", x <= -thr); // 卡片右缘贴到按钮左侧即到位，亮卡片右侧边框作指示
     });
     const finish = (e: PointerEvent) => {
       if (!dragging) return;
@@ -483,9 +481,20 @@ export class XingzhiView extends ItemView {
     return { el: btn, label: lab };
   }
 
+  // 左滑锁定位移 = 已排按钮组的宽度（操作区靠右对齐，故 = 预留区宽 − 最左按钮的 offsetLeft）：
+  // 卡片滑到右缘正好贴住按钮左侧即到位，不暴露未排按钮的空预留位（当前 1 个删除按钮 = 56px）
+  private swipeReveal(row: HTMLElement): number {
+    const btns = row.querySelectorAll<HTMLElement>(".zb-swipe-btn");
+    if (!btns.length) return 0;
+    let minLeft = Infinity;
+    btns.forEach((b) => { if (b.offsetLeft < minLeft) minLeft = b.offsetLeft; });
+    return Math.max(0, Math.min(XingzhiView.SWIPE_W, XingzhiView.SWIPE_W - minLeft));
+  }
+
   private setRowSwipe(row: HTMLElement, inner: HTMLElement, open: boolean): void {
     row.toggleClass("zb-swipe-open", open);
-    inner.setCssStyles({ transform: open ? "translateX(-" + XingzhiView.SWIPE_W + "px)" : "" });
+    const reveal = open ? this.swipeReveal(row) : 0;
+    inner.setCssStyles({ transform: reveal ? "translateX(-" + reveal + "px)" : "" });
     if (open) { this.swipeRowEl = row; this.swipeInnerEl = inner; }
     else if (this.swipeRowEl === row) { this.swipeRowEl = undefined; this.swipeInnerEl = undefined; }
   }
