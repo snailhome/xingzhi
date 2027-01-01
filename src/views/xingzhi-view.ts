@@ -319,7 +319,7 @@ export class XingzhiView extends ItemView {
     let phase = 0, t1 = 0, t2 = 0;
     const del = this.swipeBtn(actions, "trash", "删除", async () => {
       if (!row.hasClass("zb-swipe-open")) return; // 未锁定滑开时按钮不可操作
-      if (phase === 1) return; // 灰色提示期间点击无效
+      if (phase === 1) { new Notice("请待提示消失、按钮变红后再点确认", 1500); return; } // 灰色期点击不生效但有提示
       if (phase === 2) {
         this.closeSwipes();
         await this.plugin.writer.remove(t);
@@ -389,24 +389,25 @@ export class XingzhiView extends ItemView {
     });
   }
 
-  // 左滑操作按钮：pointerup 轻点 + click 双通道触发，700ms 内去重，异常可见化提示
+  // 左滑操作按钮：pointerup 轻点 + click 双通道触发（仅去重同一次轻点，不吞相邻真实点击），异常可见化提示
   private swipeBtn(parent: HTMLElement, icon: string, label: string, act: () => Promise<void>, cls: string): { el: HTMLElement; label: HTMLElement } {
     const btn = parent.createDiv({ cls: "zb-swipe-btn " + cls });
     setIcon(btn, icon);
     const lab = btn.createSpan({ cls: "zb-swipe-label", text: label });
-    let last = 0;
-    const run = () => {
-      const now = Date.now();
-      if (now - last < 700) return;
-      last = now;
+    let lastPu = 0;
+    const run = (viaClick: boolean) => {
+      // 只去重同一次轻点 pointerup 之后紧跟的 click，不再做跨点击 700ms 拦截，
+      // 避免无效点击（如灰色期）把紧随其后的第一次有效点击一起吞掉
+      if (viaClick && Date.now() - lastPu < 700) return;
+      if (!viaClick) lastPu = Date.now();
       void act().catch((err) => { new Notice("操作失败：" + (err instanceof Error ? err.message : String(err)), 6000); });
     };
     let sx = 0, sy = 0, st = 0;
     btn.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
     btn.addEventListener("pointerup", (e) => {
-      if (Date.now() - st < 800 && Math.abs(e.clientX - sx) < 15 && Math.abs(e.clientY - sy) < 15) run();
+      if (Date.now() - st < 800 && Math.abs(e.clientX - sx) < 15 && Math.abs(e.clientY - sy) < 15) run(false);
     });
-    btn.addEventListener("click", (e) => { e.stopPropagation(); run(); });
+    btn.addEventListener("click", (e) => { e.stopPropagation(); run(true); });
     return { el: btn, label: lab };
   }
 
