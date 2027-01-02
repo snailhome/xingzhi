@@ -289,17 +289,27 @@
 }
 .zb-input.zb-pulse { animation: zb-input-breathe 2.6s ease-in-out; }
 
-/* —— 横滑双通道边缘提示（v1.2.30 整块侧向泛光；v1.2.51 收窄到滑动区；v1.2.52 竖条；v1.2.53 括号边框；v1.2.54 拆成两条通道）—— */
+/* —— 横滑双通道边缘提示（v1.2.30 整块侧向泛光；v1.2.51 收窄到滑动区；v1.2.52 竖条；v1.2.53 括号边框；v1.2.54 拆成两条通道；v1.2.55 调暗光晕）—— */
+/* v1.2.55 光晕太亮，按用户要求把强度以"现在的百分比"下调：侧向泛光→50%、上下淡晕→10%
+   （--interactive-accent 全不透明，color-mix 掺透明等效 alpha 0.5 / 0.1）。定义两个 CSS 变量供下方规则复用。 */
+.zb-root {
+  transition: box-shadow .15s ease;
+  --xz-glow-side: color-mix(in srgb, var(--interactive-accent) 50%, transparent);
+  --xz-glow-vert: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+}
 /* 通道 A：滑到位（|dx|≥翻页阈值）时，整块面板 .zb-root 对应侧柔和泛光（回归 v1.2.30 观感）。
    inset box-shadow 两段：贴内缘的 2px 竖线 + 大模糊负 spread 的外散光晕，看起来像侧向发光。 */
-.zb-root { transition: box-shadow .15s ease; }
-.zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
-.zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }
+.zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--xz-glow-side), inset 18px 0 22px -16px var(--xz-glow-side); }
+.zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--xz-glow-side), inset -18px 0 22px -16px var(--xz-glow-side); }
 /* 通道 B：滑动过程中（横向已判定、未松手），本次滑动区（.zb-panel / .zb-cal / .zb-cal-detail）
-   上下两侧只留柔和发散光晕（无贴边亮线），指示"是哪块区域在滑动"。仅用模糊分量做淡光。 */
-.zb-panel, .zb-cal, .zb-cal-detail { transition: box-shadow .12s ease; }
-.zb-panel.zb-drag-vert, .zb-cal.zb-drag-vert, .zb-cal-detail.zb-drag-vert {
-  box-shadow: inset 0 22px 26px -18px var(--interactive-accent), inset 0 -22px 26px -18px var(--interactive-accent);
+   只在上、下两条边浮淡光晕、左右两侧不加亮。box-shadow 的模糊会漏染左右边缘，故改为一层覆盖 inset:0 的
+   上下渐变遮罩（顶/底各由 var(--xz-glow-vert) 淡出到透明），pointer-events:none 不挡交互、z-index 高于卡片以显出光晕。 */
+.zb-panel, .zb-cal, .zb-cal-detail { position: relative; }
+.zb-panel.zb-drag-vert::before, .zb-cal.zb-drag-vert::before, .zb-cal-detail.zb-drag-vert::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--xz-glow-vert) 0%, transparent 18%),
+    linear-gradient(to top, var(--xz-glow-vert) 0%, transparent 18%);
 }
 
 /* —— 任务行左滑到位亮右边框（v1.2.33 左侧 → v1.2.34 改右侧，用户要求）：卡片是"滑块"，滑过全部按钮宽度
