@@ -796,16 +796,28 @@ export class XingzhiView extends ItemView {
     root.toggleClass("zb-flash-l", side === "l");
     root.toggleClass("zb-flash-r", side === "r");
   }
+  // 横滑监听每个元素只保留一份：待办页把监听绑在复用的 panelEl 上，renderPanel 的 empty() 只清子节点、
+  // 不清 panelEl 自身的监听，若不去重就会随刷新次数累积，导致一次滑动触发多次 navDay、弹出多个边界提示框。
+  private swipeH = new WeakMap<HTMLElement, { start: EventListener; move: EventListener; end: EventListener; cancel: EventListener }>();
   private attachHSwipe(el: HTMLElement, skip: (t: EventTarget | null) => boolean, onSwipe: (dir: 1 | -1) => void) {
     if (!Platform.isMobileApp) return;
+    const old = this.swipeH.get(el); // 先摘掉本元素上一轮的监听，保证同一手势只结算一次
+    if (old) {
+      el.removeEventListener("touchstart", old.start);
+      el.removeEventListener("touchmove", old.move);
+      el.removeEventListener("touchend", old.end);
+      el.removeEventListener("touchcancel", old.cancel);
+    }
     let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=放行
-    el.addEventListener("touchstart", (e) => {
+    const start: EventListener = (ev) => {
+      const e = ev as TouchEvent;
       this.boundaryNotice?.noticeEl.remove(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
       this.setEdgeFlash(null);
       if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
-    }, { passive: true });
-    el.addEventListener("touchmove", (e) => {
+    };
+    const move: EventListener = (ev) => {
+      const e = ev as TouchEvent;
       const t = e.touches[0];
       if (!t) return;
       const dx = t.clientX - sx, dy = t.clientY - sy;
@@ -816,8 +828,9 @@ export class XingzhiView extends ItemView {
       el.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
       const th = Math.max(48, el.clientWidth / 5);
       this.setEdgeFlash(dx <= -th ? "l" : dx >= th ? "r" : null);
-    }, { passive: false });
-    const end = (e: TouchEvent) => {
+    };
+    const end: EventListener = (ev) => {
+      const e = ev as TouchEvent;
       const moved = dec === 1 && e.changedTouches[0] ? e.changedTouches[0].clientX - sx : 0;
       dec = 0;
       el.setCssStyles({ transform: "" });
@@ -825,8 +838,12 @@ export class XingzhiView extends ItemView {
       if (Math.abs(moved) < Math.max(48, el.clientWidth / 5)) return;
       onSwipe(moved > 0 ? -1 : 1); // 左滑（moved<0）=下一（+1），右滑=上一（-1）；三处调用统一以此为准
     };
+    const cancel: EventListener = () => { dec = 0; el.setCssStyles({ transform: "" }); this.setEdgeFlash(null); };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("touchend", end);
-    el.addEventListener("touchcancel", () => { dec = 0; el.setCssStyles({ transform: "" }); this.setEdgeFlash(null); });
+    el.addEventListener("touchcancel", cancel);
+    this.swipeH.set(el, { start, move, end, cancel });
   }
 
   private renderCalendar(host: HTMLElement) {
