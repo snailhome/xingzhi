@@ -58,7 +58,9 @@ export function zbConfirm(app: App, title: string, body: string): Promise<boolea
   return new Promise<boolean>((resolve) => {
     const m = new ZbConfirmModal(app, title, body);
     m.onResolve = resolve;
-    m.open();
+    // 统一延后 80ms 开框：调用链常起于 pointerup（含模态框按钮自己关闭后微任务里续开的下一层框），
+    // 同步 open 会被同次轻点合成的 click 落在框外触发"点框外即关"秒关，表现为"按了没反应"（坑17 收口）
+    window.setTimeout(() => m.open(), 80);
   });
 }
 
@@ -110,6 +112,6 @@ export function zbMoveTarget(app: App, baseDate: string, taskText: string): Prom
   return new Promise<string | null>((resolve) => {
     const m = new ZbMoveModal(app, baseDate, taskText);
     m.onResolve = resolve;
-    m.open();
+    window.setTimeout(() => m.open(), 80); // 同 zbConfirm：延后开框避开本次点按的事件尾巴
   });
 }
