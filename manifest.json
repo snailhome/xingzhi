@@ -1,7 +1,7 @@
 {
   "id": "xingzhi",
   "name": "Xingzhi",
-  "version": "1.2.73",
+  "version": "1.2.74",
   "minAppVersion": "1.8.7",
     "description": "行止是一款日记式待办插件，以「行止有度」为理念，提供自然语言录入、日历总览、统计回顾与到期提醒，让清单既有行动力、也有分寸感。A diary-based task manager with natural-language input, calendar, stats and timely reminders.",
   "author": "蜗牛🐌",

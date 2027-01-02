@@ -10,7 +10,7 @@ export const SET_MOTTO = "行止有度。"; // 设置页头部短标
 export const QUOTE = "时止则止，时行则行，动静不失其时。——《周易·艮卦》";
 export const AUTHOR = "蜗牛🐌";
 
-// 操作技巧提示库：每则不超过两行，浮条随机轮播（功能 / 界面 / 热键 / 移动端）
+// 操作技巧提示库：浮条随机轮播，条高随行数自适应（v1.2.74 起不再限两行；功能 / 界面 / 热键 / 移动端 / 桌面端）
 export const TIPS_TITLE = "操作技巧";
 export const TIPS: string[] = [
   "像「明天上午9点提醒我开会 #工作 时长:: 1h」这样写一句，回车即录入，Shift+回车换行。",
