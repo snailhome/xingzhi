@@ -1262,15 +1262,26 @@ export class XingzhiView extends ItemView {
       const o = this.addOption(tagSel, "#" + s.tag + " (" + s.done + ")", s.tag);
       if (s.tag === this.doneTag) o.selected = true;
     }
-    const copyBtn = form.createEl("button", { cls: "zb-ibtn zb-copy-btn", attr: { title: "复制选中项（每条带日期，未选中则复制全部）" } });
+    const copyBtn = form.createEl("button", { cls: "zb-ibtn zb-copy-btn", attr: { title: "复制选中项（按日期分组，未选中则复制全部）" } });
     setIcon(copyBtn, "copy");
-    const saveBtn = form.createEl("button", { cls: "zb-ibtn zb-save-btn", attr: { title: "将选中项（带日期）追加保存到 笔记/行止存档.md（未选中则保存全部）" } });
+    const saveBtn = form.createEl("button", { cls: "zb-ibtn zb-save-btn", attr: { title: "将选中项按日期分组追加保存到 笔记/行止存档.md（未选中则保存全部）" } });
     setIcon(saveBtn, "save");
     const allBtn = form.createEl("button", { cls: "zb-ibtn zb-all-btn", attr: { title: "全选 / 全消" } });
     setIcon(allBtn, "list-checks");
     let shown: Task[] = [];
-    // 复制/保存行格式（v1.2.84）：任务原文前加「YYYY-MM-DD 」日期前缀，脱离筛选区间也能溯源
-    const doneLine = (t: Task) => t.date + " " + t.raw.trim();
+    // 复制/保存格式（v1.2.85，替代 v1.2.84 的逐行日期前缀）：按日期分组——
+    // 日期行在前，其后逐行跟该日任务原文，组间空行；日期降序与列表展示一致
+    const doneGrouped = (list: Task[]): string => {
+      const map = new Map<string, string[]>();
+      for (const t of list) {
+        const arr = map.get(t.date) || [];
+        arr.push(t.raw.trim());
+        map.set(t.date, arr);
+      }
+      return [...map.keys()].sort().reverse()
+        .map((d) => d + "\n" + map.get(d)!.join("\n"))
+        .join("\n\n");
+    };
     const targets = (): Task[] => {
       const sel = shown.filter((t) => this.doneSel.has(XingzhiView.selKey(t)));
       return sel.length ? sel : shown;
@@ -1286,7 +1297,7 @@ export class XingzhiView extends ItemView {
     copyBtn.addEventListener("click", () => {
       const items = targets();
       if (!items.length) { this.notice("当前没有可复制的任务", 2500); return; }
-      void toClipboard(items.map(doneLine).join("\n"), items.length);
+      void toClipboard(doneGrouped(items), items.length);
     });
     const onSave = async () => {
       const items = targets();
@@ -1295,7 +1306,7 @@ export class XingzhiView extends ItemView {
       const existing = this.plugin.app.vault.getAbstractFileByPath(path);
       const range = (this.doneFrom || "起·不限") + " ~ " + (this.doneTo || "止·不限");
       const head = "## 保存于 " + moment().format("YYYY-MM-DD HH:mm") + "（筛选 " + range + "）\n\n";
-      const bodyText = items.map(doneLine).join("\n") + "\n";
+      const bodyText = doneGrouped(items) + "\n";
       if (existing instanceof TFile) {
         await this.plugin.app.vault.process(existing, (c) => (c.trimEnd() ? c.trimEnd() + "\n\n" : "") + head + bodyText);
       } else {
