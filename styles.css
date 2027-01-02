@@ -289,21 +289,17 @@
 }
 .zb-input.zb-pulse { animation: zb-input-breathe 2.6s ease-in-out; }
 
-/* —— 横滑到位边缘提示（v1.2.30，v1.2.51 收窄到滑动区，v1.2.52 改竖条）—— */
-/* 拖拽幅度越过翻页阈值时，可滑动区对应侧内缘点亮一条竖条（左滑亮左、右滑亮右），回落或松手即灭。
-   用左右各一条 ::before/::after 竖条而非 inset box-shadow 泛光：竖条与元素形状无关、始终贴在左右内缘
-   （泛光在周视图这类扁平方块上会误亮上下缘）；过渡压到 .08s，保证拖动过程中就亮、而非松手才淡到位。 */
+/* —— 横滑到位边缘提示（v1.2.30；v1.2.51 收窄到滑动区；v1.2.52 竖条效果不佳；v1.2.53 改整条侧线 + 上下边线）—— */
+/* 滑到位时给可滑动区（.zb-panel / .zb-cal / .zb-cal-detail）套一个"括号"：方向侧整条竖线 + 上下两条横线，
+   相反那侧边框透明。既表示划到位（方向侧亮），又框出是哪块区域在滑动（上下横线）。
+   用一个覆盖 inset:0 的 ::after 边框实现，pointer-events:none 不挡交互，opacity 过渡极短保证拖动中即亮。 */
 .zb-panel, .zb-cal, .zb-cal-detail { position: relative; }
-.zb-panel::before, .zb-panel::after,
-.zb-cal::before, .zb-cal::after,
-.zb-cal-detail::before, .zb-cal-detail::after {
-  content: ""; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 3px;
-  background: var(--interactive-accent); opacity: 0; pointer-events: none; transition: opacity .08s ease;
+.zb-panel::after, .zb-cal::after, .zb-cal-detail::after {
+  content: ""; position: absolute; inset: 0; border: 2px solid var(--interactive-accent);
+  border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .06s ease;
 }
-.zb-panel::before, .zb-cal::before, .zb-cal-detail::before { left: 2px; }
-.zb-panel::after, .zb-cal::after, .zb-cal-detail::after { right: 2px; }
-.zb-flash-l::before { opacity: 1; }
-.zb-flash-r::after { opacity: 1; }
+.zb-flash-l::after { opacity: 1; border-right-color: transparent; }
+.zb-flash-r::after { opacity: 1; border-left-color: transparent; }
 
 /* —— 任务行左滑到位亮右边框（v1.2.33 左侧 → v1.2.34 改右侧，用户要求）：卡片是"滑块"，滑过全部按钮宽度
    时其右侧边缘（紧邻露出按钮）亮起主题色，作为到位指示；卡片右侧同时带圆角更像滑块把手 —— */
