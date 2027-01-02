@@ -1097,6 +1097,36 @@ export class XingzhiView extends ItemView {
     }
   }
 
+  // 快选区间计算（v1.2.76）：周以周一为首，与日历视图口径一致
+  private quickRange(which: "lm" | "lmt" | "tm" | "tw"): [string, string] {
+    const now = moment();
+    if (which === "lm") return [now.clone().subtract(1, "months").startOf("month").format("YYYY-MM-DD"), now.clone().subtract(1, "months").endOf("month").format("YYYY-MM-DD")];
+    if (which === "lmt") return [now.clone().subtract(1, "months").startOf("month").format("YYYY-MM-DD"), now.format("YYYY-MM-DD")];
+    if (which === "tm") return [now.clone().startOf("month").format("YYYY-MM-DD"), now.clone().endOf("month").format("YYYY-MM-DD")];
+    const d0 = now.day();
+    const mon = now.clone().subtract(d0 === 0 ? 6 : d0 - 1, "days");
+    return [mon.format("YYYY-MM-DD"), mon.clone().add(6, "days").format("YYYY-MM-DD")];
+  }
+
+  // 快选按钮（v1.2.76）：图标化但带两字短标签与悬停说明，保证四键可区分
+  private quickBtns(form: HTMLElement, apply: (f: string, t: string) => void) {
+    const defs: { icon: string; label: string; title: string; key: "lm" | "lmt" | "tm" | "tw" }[] = [
+      { icon: "calendar-x", label: "上月", title: "上一个自然月整月", key: "lm" },
+      { icon: "history", label: "至今", title: "上月 1 日起到今天", key: "lmt" },
+      { icon: "calendar", label: "本月", title: "本月 1 日至月末", key: "tm" },
+      { icon: "calendar-days", label: "本周", title: "本周一至本周日", key: "tw" },
+    ];
+    for (const d of defs) {
+      const b = form.createEl("button", { cls: "zb-ibtn zb-quick-btn", attr: { title: d.title } });
+      setIcon(b, d.icon);
+      b.createSpan({ cls: "zb-quick-tag", text: d.label });
+      b.addEventListener("click", () => {
+        const r = this.quickRange(d.key);
+        apply(r[0], r[1]);
+      });
+    }
+  }
+
   private renderStats(host: HTMLElement) {
     const tasks = this.plugin.index.allTasks();
     // 起止日期置顶，同时过滤标签统计与属性求和
@@ -1105,6 +1135,14 @@ export class XingzhiView extends ItemView {
     from.value = this.statsFrom;
     const to = rangeForm.createEl("input", { cls: "zb-date-input", type: "date" });
     to.value = this.statsTo;
+    // 快选区间（v1.2.76）：设好起止后整页重绘，标签统计与属性求和一起联动
+    this.quickBtns(rangeForm, (f, t) => {
+      from.value = f;
+      to.value = t;
+      this.statsFrom = f;
+      this.statsTo = t;
+      this.renderPanel();
+    });
     const inRange = tasks.filter(
       (t) => t.date && (!this.statsFrom || t.date >= this.statsFrom) && (!this.statsTo || t.date <= this.statsTo),
     );
@@ -1182,6 +1220,12 @@ export class XingzhiView extends ItemView {
     from.value = this.doneFrom;
     const to = form.createEl("input", { cls: "zb-date-input", type: "date" });
     to.value = this.doneTo;
+    // 快选区间（v1.2.76，与统计页同款）：写回日期框后 run() 会同步 doneFrom/doneTo 并重建列表
+    this.quickBtns(form, (f, t) => {
+      from.value = f;
+      to.value = t;
+      run();
+    });
     const tagSel = this.selPill(form);
     this.addOption(tagSel, "全部标签", "");
     for (const s of countTags(this.plugin.index.allTasks())) {

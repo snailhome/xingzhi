@@ -136,6 +136,10 @@
 .zb-ibtn:hover { color: var(--text-normal); border-color: var(--text-muted); background: var(--background-modifier-hover); }
 .zb-add-btn.zb-ibtn, .zb-go.zb-ibtn { color: var(--text-on-accent); background: var(--interactive-accent); border-color: transparent; }
 .zb-add-btn.zb-ibtn:hover, .zb-go.zb-ibtn:hover { background: var(--interactive-accent-hover); }
+/* 快选区间按钮（v1.2.76）：图标 + 两字短标签，宽度自适应 */
+.zb-quick-btn { width: auto; padding: 0 7px; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.zb-quick-btn .zb-i { width: 13px; height: 13px; }
+.zb-quick-tag { line-height: 1; white-space: nowrap; }
 .zb-open .zb-i { width: 13px; height: 13px; }
 
 /* —— 标签页：图标+名称，窄栏只留图标 —— */
