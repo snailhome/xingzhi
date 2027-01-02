@@ -947,6 +947,21 @@ export class XingzhiView extends ItemView {
       this.calNav(dir);
       this.keepRightDrawer();
     }); // 移动端横向滑动翻页（桌面端内部直接返回）
+    // 桌面端日历网格上滚鼠标滚轮切周/月（v1.2.71）：上滚=上一周/月、下滚=下一周/月，与头部箭头同走 calNav 单点；
+    // 触控板惯性/高清滚轮 deltaY 碎而密，用累计阈值+冷却防止一次轻推连跳数页；preventDefault 兼防面板跟着滚
+    let wheelAcc = 0;
+    let wheelLock = 0;
+    grid.addEventListener("wheel", (e: WheelEvent) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now < wheelLock) return;
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) < 40) return;
+      const dir = wheelAcc > 0 ? 1 : -1;
+      wheelAcc = 0;
+      wheelLock = now + 220;
+      this.calNav(dir);
+    }, { passive: false });
     if (showWn) grid.createDiv({ cls: "zb-cal-wd zb-cal-wn-hd", text: "周" });
     for (const wd of ["一", "二", "三", "四", "五", "六", "日"]) grid.createDiv({ cls: "zb-cal-wd", text: wd });
     const todayStr = fmtDate(new Date());
