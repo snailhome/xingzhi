@@ -18,8 +18,9 @@
 .zb-tab { padding: 9px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer; background: var(--background-secondary); border: 1px solid transparent; } /* v1.2.63 垂直内边距 4→9px 加高页签条（水平不变，避免窄栏提前收图标） */
 .zb-tab.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .zb-panel { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-/* 移动端横滑翻日记的任务列表框（待办/日历详情共用）：外框线标示可滑动范围，详见 .is-mobile .zb-listbox */
-.zb-listbox { display: flex; flex-direction: column; gap: 8px; }
+/* 移动端横滑翻日记的任务列表框（待办/日历详情共用）：外框线标示可滑动范围，详见 .is-mobile .zb-listbox；
+   v1.2.80 起两端加高：桌面保底 300px，移动端保底 42vh（空列表日也有足够滑动区） */
+.zb-listbox { display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
 .zb-bar { display: flex; align-items: center; gap: 6px; }
 .zb-nav { width: 26px; height: 26px; border-radius: 6px; padding: 0; }
 .zb-nav-label { font-weight: 600; font-size: 14px; min-width: 100px; text-align: center; }
@@ -231,7 +232,7 @@
 /* 移动端可横滑区域统一加外框线标示范围（v1.2.62）：任务列表框（待办/日历详情 .zb-listbox）框内空白
    （标题行、卡片间隙、底部约 3 行高滑动带）起手即翻日记；日历网格 .zb-cal 加同款框，横滑翻周/月；
    起点落在任务卡片上仍先行内左滑操作、不介入翻页 */
-.is-mobile .zb-listbox { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px 8px var(--xz-swipe-pad); }
+.is-mobile .zb-listbox { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px 8px var(--xz-swipe-pad); min-height: 42vh; }
 .is-mobile .zb-cal { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px; }
 .is-mobile .zb-entry, .is-mobile .zb-tabs { flex-shrink: 0; }
 
@@ -295,7 +296,8 @@
 /* —— 下拉胶囊（v1.2.31，用户要求）：完成页标签/统计页属性下拉，移动端原生观感突兀，
    改与日期控件同风格的胶囊 + 尾部自绘 v 箭头；弹层仍走系统原生 select —— */
 .zb-selpill { position: relative; display: inline-flex; align-items: center; min-width: 0; }
-.zb-selpill .zb-select { -webkit-appearance: none; appearance: none; border-radius: 999px; padding: 2px 24px 2px 10px; max-width: 190px; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+/* v1.2.80 圆角与日期框统一为 6px（原 999px 胶囊与方形日期框风格不一被用户否） */
+.zb-selpill .zb-select { -webkit-appearance: none; appearance: none; border-radius: 6px; padding: 2px 24px 2px 8px; max-width: 190px; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .zb-selpill .zb-sel-caret { position: absolute; right: 7px; display: flex; align-items: center; color: var(--text-muted); pointer-events: none; }
 .zb-selpill .zb-sel-caret .zb-i { width: 13px; height: 13px; }
 
@@ -343,6 +345,8 @@
    这里只把提示框背景/文字映射到与对话框同源的主题表面变量：浅色→浅底深字、深色→深底浅字，跟随主题。 */
 .notice { background: var(--background-primary) !important; color: var(--text-normal) !important; }
 
-/* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
-   与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */
-.zb-stats-form .zb-date-input, .zb-selpill .zb-select { height: 2em; box-sizing: border-box; }
+/* —— 表单行控件统一口径（v1.2.34 建立等高，v1.2.80 用户要求全行风格一致）：
+   日期框 / 下拉 / 行内图标按钮同高 28px、同 6px 圆角、同 primary 底，appearance:none 的原生
+   select 有 UA 最小高度，必须定死 px 才能与日期框真正齐平 —— */
+.zb-stats-form .zb-date-input, .zb-selpill .zb-select, .zb-stats-form .zb-ibtn { height: 28px; box-sizing: border-box; }
+.zb-stats-form .zb-ibtn { width: 28px; border-radius: 6px; }
