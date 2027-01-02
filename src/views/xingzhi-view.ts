@@ -732,7 +732,11 @@ export class XingzhiView extends ItemView {
   private async moveTask(t: Task): Promise<void> {
     const srcDate = t.date || (t.path.match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? "");
     if (!srcDate) { this.notice("未能定位任务所在日记的日期", 4000); return; }
-    const target = await zbMoveTarget(this.app, srcDate, t.body || t.raw.trim());
+    // 延后 80ms 打开选择框：pointerup 派发中就开模态，紧随其后合成的同次轻点 click
+    // 会被移动端"点击外部关闭模态"逻辑命中，弹框刚挂上就被关掉，表现为按了没反应（v1.2.60）
+    const target = await new Promise<string | null>((res) => {
+      window.setTimeout(() => { void zbMoveTarget(this.app, srcDate, t.body || t.raw.trim()).then(res); }, 80);
+    });
     if (!target) return;
     const folder = this.plugin.settings.dailyFolder.replace(/\/+$/, "");
     const destPath = folder + "/" + target + ".md";
