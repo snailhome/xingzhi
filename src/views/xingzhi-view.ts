@@ -676,7 +676,7 @@ export class XingzhiView extends ItemView {
     }
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
-    this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 8000);
+    this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 16000);
   }
 
   private hideTip() {
