@@ -139,16 +139,10 @@ export class XingzhiView extends ItemView {
     return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
-  // 轻提示统一入口：沿用 Obsidian 原生 Notice 的默认样式（无自定义背景，自动跟随深/浅色主题）。
-  // 内容在弹出前一次性构建（先清空核心生成的空正文再写「标题 + 正文」两个 div），避免渲染后补插标题导致错位残影；
-  // 标题「行止」加粗略大、正文用次级字重与次级色，二者在粗细/字号/颜色上均有明显区分。
+  // 轻提示统一入口：完全使用 Obsidian 原生 Notice 的默认样式（v1.2.49 起撤销此前所有自定义——
+  // 「标题 + 正文」两段式、字号字重颜色、构建方式全部弃用），只把提示文本交给系统默认提示框显示。
   private notice(msg: string, ms?: number): Notice {
-    const n = new Notice("", ms);
-    const el = n.noticeEl;
-    el.empty();
-    el.createDiv({ cls: "zb-ntitle", text: PLUGIN_NAME });
-    el.createDiv({ cls: "zb-nbody", text: msg });
-    return n;
+    return new Notice(msg, ms);
   }
 
   private iconBtn(parent: HTMLElement, cls: string, icon: string, tip: string, onClick: () => void): HTMLButtonElement {

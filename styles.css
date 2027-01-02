@@ -301,10 +301,8 @@
 .zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
 .zb-task-inner.zb-row-lit { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -16px 0 20px -14px var(--interactive-accent); }
 
-/* —— 轻提示（沿用 Obsidian 原生 Notice，无自定义背景，自动跟随深/浅色主题）：
-   内容「标题 + 正文」两段式，标题加粗略大、正文用次级字重与次级色，二者在粗细/字号/颜色上都有区分 —— */
-.notice .zb-ntitle { font-weight: 700; font-size: 1.05em; color: var(--text-normal); margin-bottom: 3px; }
-.notice .zb-nbody { font-weight: 400; color: var(--text-muted); }
+/* —— 轻提示（v1.2.49 起完全交给 Obsidian 原生 Notice 默认样式，撤销此前所有自定义：
+   标题/正文两段式、字号字重颜色、构建方式全部移除，不再对 .notice 施加任何插件样式）—— */
 
 /* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
    与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */
