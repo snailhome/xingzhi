@@ -1,7 +1,7 @@
 /* 行止（Memo 风格）样式 */
 .zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; --xz-swipe-pad: 100px; /* 移动端列表下方的横滑操作带（v1.2.83 由 132px 调至 100px） */ }
 .zb-entry { background: var(--background-secondary); border-radius: 12px; padding: 12px; } /* v1.2.64 去外框只留背景：全面板统一「有框=可横滑」，输入区不可滑故去框 */
-.zb-entry-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; letter-spacing: 1px; }
+.zb-entry-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; letter-spacing: 1px; } /* v1.2.84 标题字号 15→17 */
 .zb-entry-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .zb-entry-sub { font-size: 11.5px; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.4; }
 .zb-entry-row { display: flex; gap: 8px; align-items: flex-start; }
