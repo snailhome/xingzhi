@@ -93,7 +93,16 @@ export class XingzhiView extends ItemView {
       },
     });
     this.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void this.submit(); }
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void this.submit(); return; }
+      // ESC 两段式（v1.2.72）：有内容先清空并恢复谚语行，已空再按才失焦
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (this.inputEl.value) {
+          this.inputEl.value = "";
+          this.updatePreview();
+          this.autoResize();
+        } else this.inputEl.blur();
+      }
     });
     this.inputEl.addEventListener("input", () => { this.updatePreview(); this.autoResize(); });
     this.autoResize();
