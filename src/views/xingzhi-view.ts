@@ -766,19 +766,20 @@ export class XingzhiView extends ItemView {
   }
 
   private renderToday(host: HTMLElement) {
-    // 移动端任务列表区横向滑动：左滑=下一篇、右滑=上一篇「带未完成任务的日记」（只有已完成的自动跳过，尽头自会 Notice）；
-    // 起点落在任务行上时不介入，让位给任务行左滑删除；横向判定后优先于收右栏
-    this.attachHSwipe(host, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
-      this.navDay(dir, "open");
-      this.keepRightDrawer();
-    });
     const bar = host.createDiv({ cls: "zb-bar" });
     this.dateNav(bar, (d) => this.navDay(d));
     const tasks = this.plugin.index.tasksByDate(this.selectedDate);
-    const stat = host.createDiv({ cls: "zb-sub" });
+    // 移动端横滑翻日记收进带边框的列表区（v1.2.62，框即滑动范围）：左滑=下一篇、右滑=上一篇「带未完成任务的日记」
+    // （只有已完成的自动跳过，尽头自会 Notice）；起点落在任务行上时不介入，让位给任务行左滑操作
+    const box = host.createDiv({ cls: "zb-listbox" });
+    this.attachHSwipe(box, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
+      this.navDay(dir, "open");
+      this.keepRightDrawer();
+    });
+    const stat = box.createDiv({ cls: "zb-sub" });
     const openN = tasks.filter((t) => !t.checked).length;
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
-    this.renderTaskList(host, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
+    this.renderTaskList(box, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
   }
 
   // —— 日历（月/周双模式） ——
@@ -1008,14 +1009,16 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
-    // 日历页下方任务列表区同样横滑翻页，但凡是「带任务的日记」都可跳（含全部完成的日子，便于复盘）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
-    this.attachHSwipe(sec, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
+    // 日历页下方任务列表区同样套边框（v1.2.62，框即滑动范围）横滑翻页，但凡是「带任务的日记」都可跳
+    // （含全部完成的日子，便于复盘）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
+    const box = sec.createDiv({ cls: "zb-listbox" });
+    this.attachHSwipe(box, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
       this.navDay(dir, "any");
       this.keepRightDrawer();
     });
-    sec.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
+    box.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
-    this.renderTaskList(sec, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
+    this.renderTaskList(box, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
   }
 
   // —— 统计 ——
