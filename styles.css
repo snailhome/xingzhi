@@ -217,7 +217,7 @@
 
 /* —— 移动端：键盘弹出时保持内容可用 —— */
 .zb-preview:empty { display: none; }
-.is-mobile .zb-root { height: 100%; overflow-y: auto; gap: 8px; padding: 8px 10px 16px; }
+.is-mobile .zb-root { height: 100%; overflow-y: auto; gap: 8px; padding: 8px 10px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .is-mobile .zb-entry { padding: 9px 10px; border-radius: 10px; }
 .is-mobile .zb-tabs { position: sticky; top: 0; z-index: 6; background: var(--background-primary); padding: 4px 0; margin: -4px 0; }
 .is-mobile .zb-panel { flex: none; min-height: 55vh; overflow: visible; }
@@ -272,7 +272,7 @@
 .zb-help:hover { background: var(--interactive-accent); color: var(--text-on-accent); border-color: var(--interactive-accent); }
 .zb-help .zb-i { width: 15px; height: 15px; }
 /* 移动端：absolute 在滚动容器里会沉到内容末尾，改 flex 末项 + sticky bottom——滚动中常驻左下不消失 */
-.is-mobile .zb-help { position: sticky; bottom: 10px; align-self: flex-start; margin-top: auto; flex: none; }
+.is-mobile .zb-help { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-self: flex-start; margin-top: auto; flex: none; }
 
 /* —— 下拉胶囊（v1.2.31，用户要求）：完成页标签/统计页属性下拉，移动端原生观感突兀，
    改与日期控件同风格的胶囊 + 尾部自绘 v 箭头；弹层仍走系统原生 select —— */
@@ -301,9 +301,10 @@
 .zb-task-inner { transition: transform .18s ease, box-shadow .15s ease; }
 .zb-task-inner.zb-row-lit { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -16px 0 20px -14px var(--interactive-accent); }
 
-/* —— 轻提示（v1.2.46 起回归 Obsidian 原生 Notice 默认样式，撤销此前的自定义边框/微光/图标/动画）：
-   仅把内容排成「标题 + 正文」两段式，标题行加粗、与正文留一点间距，其余全部交给核心 .notice 主题 —— */
-.notice .zb-ntitle { font-weight: 600; margin-bottom: 2px; }
+/* —— 轻提示（沿用 Obsidian 原生 Notice，无自定义背景，自动跟随深/浅色主题）：
+   内容「标题 + 正文」两段式，标题加粗略大、正文用次级字重与次级色，二者在粗细/字号/颜色上都有区分 —— */
+.notice .zb-ntitle { font-weight: 700; font-size: 1.05em; color: var(--text-normal); margin-bottom: 3px; }
+.notice .zb-nbody { font-weight: 400; color: var(--text-muted); }
 
 /* —— 标签下拉与日期框等高（v1.2.34，用户反馈下拉偏高）：appearance:none 的原生 select 有 UA 最小高度，
    与旁边 .zb-date-input 不等高。统一给同表单的日期框与胶囊 select 固定同高（2em，随字号缩放），视觉齐平 —— */

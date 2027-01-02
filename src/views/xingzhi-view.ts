@@ -139,12 +139,15 @@ export class XingzhiView extends ItemView {
     return 10 + (sb && sb.offsetHeight > 0 ? sb.offsetHeight : 0);
   }
 
-  // 轻提示统一入口：直接用 Obsidian 原生 Notice 的默认样式（不再自定义边框/图标/动画），
-  // 内容改为「标题 + 正文」两段式——首行固定标题「行止」，次行为提示文本。
+  // 轻提示统一入口：沿用 Obsidian 原生 Notice 的默认样式（无自定义背景，自动跟随深/浅色主题）。
+  // 内容在弹出前一次性构建（先清空核心生成的空正文再写「标题 + 正文」两个 div），避免渲染后补插标题导致错位残影；
+  // 标题「行止」加粗略大、正文用次级字重与次级色，二者在粗细/字号/颜色上均有明显区分。
   private notice(msg: string, ms?: number): Notice {
-    const n = new Notice(msg, ms);
-    const title = n.noticeEl.createDiv({ cls: "zb-ntitle", text: PLUGIN_NAME });
-    n.noticeEl.insertBefore(title, n.noticeEl.firstChild);
+    const n = new Notice("", ms);
+    const el = n.noticeEl;
+    el.empty();
+    el.createDiv({ cls: "zb-ntitle", text: PLUGIN_NAME });
+    el.createDiv({ cls: "zb-nbody", text: msg });
     return n;
   }
 
@@ -201,7 +204,7 @@ export class XingzhiView extends ItemView {
     if (delta > 0) { const n = dates.filter((d) => d > this.selectedDate); target = n.length ? n[0] : null; }
     else { const n = dates.filter((d) => d < this.selectedDate); target = n.length ? n[n.length - 1] : null; }
     if (!target) {
-      this.boundaryNotice?.hide();
+      this.boundaryNotice?.noticeEl.remove(); this.boundaryNotice = undefined; // 同步移除上一条边界提示，连淡出残影一起消掉
       const msg = openOnly
         ? (delta > 0 ? "后面没有带待办的日记了" : "前面没有带待办的日记了")
         : (delta > 0 ? "已是最后一篇日记" : "已是最前一篇日记");
@@ -673,7 +676,7 @@ export class XingzhiView extends ItemView {
     }
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
-    this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 10000);
+    this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 8000);
   }
 
   private hideTip() {
@@ -803,7 +806,7 @@ export class XingzhiView extends ItemView {
     if (!Platform.isMobileApp) return;
     let sx = 0, sy = 0, dec = 0; // 0=未定 1=横向接管 2=放行
     el.addEventListener("touchstart", (e) => {
-      this.boundaryNotice?.hide(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
+      this.boundaryNotice?.noticeEl.remove(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
       this.setEdgeFlash(null);
       if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;

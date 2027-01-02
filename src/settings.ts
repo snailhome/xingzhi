@@ -83,8 +83,8 @@ export class XingzhiSettingTab extends PluginSettingTab {
     new Setting(host).setName("启动时打开行止")
       .addToggle((t) => t.setValue(this.plugin.settings.openOnStartup)
         .onChange(async (v) => { this.plugin.settings.openOnStartup = v; await this.plugin.persist(); }));
-    new Setting(host).setName("显示位置").setDesc("行止面板停靠位置：右栏侧边栏，或主编辑区的独立页签")
-      .addDropdown((d) => d.addOption("right", "右栏").addOption("main", "主页签")
+    new Setting(host).setName("显示位置").setDesc("行止面板停靠位置：右侧边栏，或主编辑区的独立页签")
+      .addDropdown((d) => d.addOption("right", "右侧栏").addOption("main", "主页签")
         .setValue(this.plugin.settings.openIn)
         .onChange(async (v) => { this.plugin.settings.openIn = v as "right" | "main"; await this.plugin.persist(); this.plugin.relocateView(); }));
     new Setting(host).setName("作为首页打开").setDesc("选择「主页签」时生效：启动 Obsidian 即自动打开行止，并把该页签锁定（固定在最前、不被关闭/顶替）")
