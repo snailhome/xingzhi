@@ -11,6 +11,9 @@
 .zb-add-btn { align-self: stretch; padding: 0 14px; border-radius: 8px; }
 .zb-preview { font-size: 12px; color: var(--text-muted); margin-top: 6px; min-height: 14px; }
 .zb-preview.zb-warn { color: var(--color-warning, #e0a500); }
+/* v1.2.66 应景谚语：输入框空闲时的预览行（有日期/时间/标签/属性匹配时恢复识别信息），以及待办/完成列表尾行 */
+.zb-preview.zb-quote { color: var(--text-faint); }
+.zb-quote-line { text-align: center; font-size: 12px; color: var(--text-faint); margin-top: 2px; }
 .zb-tabs { display: flex; gap: 6px; }
 .zb-tab { padding: 9px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer; background: var(--background-secondary); border: 1px solid transparent; } /* v1.2.63 垂直内边距 4→9px 加高页签条（水平不变，避免窄栏提前收图标） */
 .zb-tab.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }

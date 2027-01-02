@@ -12,7 +12,7 @@ interface MomentFactory {
 }
 const moment = obsidianMoment as unknown as MomentFactory;
 import type XingzhiPlugin from "../main";
-import { DONE_STATE_TEXT, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, TIPS_TITLE, VIEW_SUBTITLE } from "../copy";
+import { DONE_STATE_TEXT, dailyQuote, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, TIPS_TITLE, VIEW_SUBTITLE } from "../copy";
 import { fmtDate, parseNatural } from "../nl-date";
 import type { Task } from "../parser";
 import { countTags, sumField, fmtMinutes, isoWeek } from "../stats";
@@ -98,6 +98,7 @@ export class XingzhiView extends ItemView {
     this.inputEl.addEventListener("input", () => { this.updatePreview(); this.autoResize(); });
     this.autoResize();
     this.previewEl = entry.createDiv({ cls: "zb-preview" });
+    this.updatePreview(); // 空闲时输入框下显示当日应景谚语（v1.2.66）
 
     const tabs = root.createDiv({ cls: "zb-tabs" });
     const tabDefs: { id: TabId; label: string; icon: string; key: string }[] = [
@@ -274,15 +275,25 @@ export class XingzhiView extends ItemView {
 
   focusInput() { window.setTimeout(() => this.inputEl.focus(), 50); }
 
+  // 预览行（v1.2.66）：输入含日期/时间/标签/属性等匹配信息（或解析告警）时显示识别结果，否则恢复当日应景谚语
   private updatePreview() {
     const raw = this.inputEl.value.trim();
-    if (!raw) { this.previewEl.setText(""); return; }
+    const quote = dailyQuote("input", fmtDate(new Date()));
+    if (!raw) { this.setQuoteLine(quote); return; }
     const r = parseNatural(raw, new Date());
+    if (!r.matched.length && !r.time && !r.warnings.length) { this.setQuoteLine(quote); return; }
     const date = r.date || fmtDate(new Date());
     const bits: string[] = ["→ " + date + (r.time ? " " + r.time : "（全天）")];
     if (r.matched.length) bits.push("识别：" + r.matched.join("、"));
-    this.previewEl.setText(bits.join(" · ") + (r.warnings.length ? " ⚠ " + r.warnings.join("；") : ""));
+    this.previewEl.setText((bits.join(" · ") + (r.warnings.length ? " ⚠ " + r.warnings.join("；") : "")).trim());
+    this.previewEl.removeClass("zb-quote");
     this.previewEl.toggleClass("zb-warn", r.warnings.length > 0);
+  }
+
+  private setQuoteLine(q: string) {
+    this.previewEl.setText(q);
+    this.previewEl.addClass("zb-quote");
+    this.previewEl.removeClass("zb-warn");
   }
 
   private async submit() {
@@ -295,7 +306,7 @@ export class XingzhiView extends ItemView {
     const ok = await this.plugin.writer.addTask(date, body.trim(), r.time);
     if (ok) {
       this.inputEl.value = "";
-      this.previewEl.setText("");
+      this.updatePreview(); // 提交清空后恢复谚语行
       this.autoResize();
       this.selectedDate = date;
       if (this.tab === "calendar") this.monthRef = moment(date).startOf("month");
@@ -786,6 +797,8 @@ export class XingzhiView extends ItemView {
     const openN = tasks.filter((t) => !t.checked).length;
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
     this.renderTaskList(box, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
+    // 列表尾部的应景谚语（v1.2.66）：放在可横滑列表框之外，不与滑动区混淆
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
   }
 
   // —— 日历（月/周双模式） ——
@@ -1206,7 +1219,7 @@ export class XingzhiView extends ItemView {
       });
       tasks.sort((a, b) => (a.date === b.date ? a.lineNo - b.lineNo : a.date < b.date ? 1 : -1));
       shown = tasks;
-      if (!tasks.length) { list.createDiv({ cls: "zb-empty", text: "当前筛选条件下没有已完成任务" }); return; }
+      if (!tasks.length) list.createDiv({ cls: "zb-empty", text: "当前筛选条件下没有已完成任务" });
       let lastDate = "";
       for (const t of tasks) {
         if (t.date !== lastDate) {
@@ -1220,6 +1233,8 @@ export class XingzhiView extends ItemView {
           onToggle: (on) => { if (on) this.doneSel.add(XingzhiView.selKey(t)); else this.doneSel.delete(XingzhiView.selKey(t)); },
         });
       }
+      // 完成列表尾部的应景谚语（v1.2.66）：复盘语境，同日固定
+      list.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", fmtDate(new Date())) });
     };
     [from, to, tagSel].forEach((el) => el.addEventListener("change", run));
     run();
