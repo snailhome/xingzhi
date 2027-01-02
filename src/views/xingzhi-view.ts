@@ -1108,21 +1108,23 @@ export class XingzhiView extends ItemView {
     return [mon.format("YYYY-MM-DD"), mon.clone().add(6, "days").format("YYYY-MM-DD")];
   }
 
-  // 快选按钮（v1.2.76 图标混合版，v1.2.77 改纯文本）：文字直书区间名，悬停补充说明
-  private quickBtns(form: HTMLElement, apply: (f: string, t: string) => void) {
-    const defs: { label: string; title: string; key: "lm" | "lmt" | "tm" | "tw" }[] = [
-      { label: "上月", title: "上一个自然月整月", key: "lm" },
-      { label: "上月至今", title: "上月 1 日起到今天", key: "lmt" },
-      { label: "本月", title: "本月 1 日至月末", key: "tm" },
-      { label: "本周", title: "本周一至本周日", key: "tw" },
-    ];
-    for (const d of defs) {
-      const b = form.createEl("button", { cls: "zb-quick-btn", text: d.label, attr: { title: d.title } });
-      b.addEventListener("click", () => {
-        const r = this.quickRange(d.key);
+  // 快选区间下拉（v1.2.78，替代 v1.2.76/77 的四按钮）：复用 selPill 原生下拉，
+  // 默认占位「快选区间」，选中即设定起止并刷新，随后跳回占位，避免与手改的日期框状态错位
+  private quickSel(form: HTMLElement, apply: (f: string, t: string) => void) {
+    const sel = this.selPill(form);
+    this.addOption(sel, "快选区间", "");
+    this.addOption(sel, "上月", "lm");
+    this.addOption(sel, "上月至今", "lmt");
+    this.addOption(sel, "本月", "tm");
+    this.addOption(sel, "本周", "tw");
+    sel.addEventListener("change", () => {
+      const key = sel.value as "lm" | "lmt" | "tm" | "tw";
+      sel.value = "";
+      if (key) {
+        const r = this.quickRange(key);
         apply(r[0], r[1]);
-      });
-    }
+      }
+    });
   }
 
   private renderStats(host: HTMLElement) {
@@ -1133,8 +1135,8 @@ export class XingzhiView extends ItemView {
     from.value = this.statsFrom;
     const to = rangeForm.createEl("input", { cls: "zb-date-input", type: "date" });
     to.value = this.statsTo;
-    // 快选区间（v1.2.76）：设好起止后整页重绘，标签统计与属性求和一起联动
-    this.quickBtns(rangeForm, (f, t) => {
+    // 快选区间（v1.2.78 下拉版）：设好起止后整页重绘，标签统计与属性求和一起联动
+    this.quickSel(rangeForm, (f, t) => {
       from.value = f;
       to.value = t;
       this.statsFrom = f;
@@ -1218,8 +1220,8 @@ export class XingzhiView extends ItemView {
     from.value = this.doneFrom;
     const to = form.createEl("input", { cls: "zb-date-input", type: "date" });
     to.value = this.doneTo;
-    // 快选区间（v1.2.76，与统计页同款）：写回日期框后 run() 会同步 doneFrom/doneTo 并重建列表
-    this.quickBtns(form, (f, t) => {
+    // 快选区间（v1.2.78 下拉版，与统计页同款）：写回日期框后 run() 会同步 doneFrom/doneTo 并重建列表
+    this.quickSel(form, (f, t) => {
       from.value = f;
       to.value = t;
       run();
