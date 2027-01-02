@@ -21,6 +21,9 @@
 /* 移动端横滑翻日记的任务列表框（待办/日历详情共用）：外框线标示可滑动范围，详见 .is-mobile .zb-listbox；
    v1.2.80 起两端加高：桌面保底 300px，移动端保底 42vh（空列表日也有足够滑动区） */
 .zb-listbox { display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
+/* 换日底色交替（v1.2.82）：每次成功切换日记日期，列表框在「常态 ↔ 淡染」两档间翻转，
+   滑动切日后一眼确认已换天；淡染用主题 accent 低透明度，深浅色主题皆适配 */
+.zb-listbox.zb-tint { background: color-mix(in srgb, var(--interactive-accent) 7%, transparent); border-radius: 12px; }
 .zb-bar { display: flex; align-items: center; gap: 6px; }
 .zb-nav { width: 26px; height: 26px; border-radius: 6px; padding: 0; }
 .zb-nav-label { font-weight: 600; font-size: 14px; min-width: 100px; text-align: center; }

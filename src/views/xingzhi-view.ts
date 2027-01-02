@@ -55,6 +55,7 @@ export class XingzhiView extends ItemView {
   private helpEl?: HTMLElement; // 面板左下角常驻 "?" 技巧入口
   private inputPulseTimer = 0; // 输入框呼吸灯提醒定时器
   private wasDrawerCollapsed = true; // 移动端右栏抽屉开合沿检测（v1.2.81）
+  private dateTint = false; // 列表框底色两档交替（v1.2.82）：每次换日翻转，滑动切日后一眼可见
   private lastPulseAt = 0; // 闪烁冷却时间戳，防 layout-change 连发
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
@@ -251,6 +252,7 @@ export class XingzhiView extends ItemView {
   }
   private applyDate(ds: string) {
     this.selectedDate = ds;
+    this.dateTint = !this.dateTint; // 换日成功即翻转列表底色档（v1.2.82），两档交替提示"日已切换"
     this.syncCalRefs();
     if (this.tab !== "today" && this.tab !== "calendar") { this.tab = "today"; this.renderShell(); }
     else this.refresh();
@@ -825,6 +827,7 @@ export class XingzhiView extends ItemView {
     // 移动端横滑翻日记收进带边框的列表区（v1.2.62，框即滑动范围）：左滑=下一篇、右滑=上一篇「带未完成任务的日记」
     // （只有已完成的自动跳过，尽头自会 Notice）；起点落在任务行上时不介入，让位给任务行左滑操作
     const box = host.createDiv({ cls: "zb-listbox" });
+    if (this.dateTint) box.addClass("zb-tint"); // 换日交替底色（v1.2.82）
     this.attachHSwipe(box, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
       this.navDay(dir, "open");
       this.keepRightDrawer();
@@ -1084,6 +1087,7 @@ export class XingzhiView extends ItemView {
     // 日历页下方任务列表区同样套边框（v1.2.62，框即滑动范围）横滑翻页，但凡是「带任务的日记」都可跳
     // （含全部完成的日子，便于复盘）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
     const box = sec.createDiv({ cls: "zb-listbox" });
+    if (this.dateTint) box.addClass("zb-tint"); // 换日交替底色（v1.2.82）
     this.attachHSwipe(box, (t) => t instanceof Element && !!t.closest(".zb-task"), (dir) => {
       this.navDay(dir, "any");
       this.keepRightDrawer();
