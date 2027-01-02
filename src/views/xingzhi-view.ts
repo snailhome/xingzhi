@@ -808,8 +808,9 @@ export class XingzhiView extends ItemView {
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
     // v1.2.70 待办页只列未完成项（已完成数在统计行，明细去日历/完成页看）；全部完成时空列表不置占位文案，
     // 谚语改用 full 池收束（与日历同规则），尚有未完成时用 today 池行动节奏
+    // v1.2.73 无任何任务时也不再置「今日行止，皆有其度。」——与谚语行叠成两句重复，谚语即空态文案
     box.createDiv({ cls: "zb-quote-line", text: dailyQuote(tasks.length && !openN ? "full" : "today", this.selectedDate) });
-    this.renderTaskList(box, tasks.filter((t) => !t.checked), tasks.length ? "" : EMPTY_TODAY_TEXT);
+    this.renderTaskList(box, tasks.filter((t) => !t.checked));
   }
 
   // —— 日历（月/周双模式） ——
