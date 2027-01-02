@@ -297,6 +297,9 @@ export class XingzhiView extends ItemView {
   private renderPanel() {
     const p = this.panelEl;
     p.empty();
+    // 技巧条已并入 .zb-panel，p.empty() 会一并移除——清引用避免指向失效节点，并停掉本轮自动收起计时（下一条由 scheduleTip 轮播）
+    this.tipEl = undefined;
+    window.clearTimeout(this.tipHideTimer);
     if (this.tab === "today") this.renderToday(p);
     else if (this.tab === "calendar") this.renderCalendar(p);
     else if (this.tab === "stats") this.renderStats(p);
@@ -653,8 +656,8 @@ export class XingzhiView extends ItemView {
     if (idx === this.lastTip && TIPS.length > 1) idx = (idx + 1) % TIPS.length; // 刷新/轮播不连续重样
     this.lastTip = idx;
     this.hideTip();
-    const bar = this.contentEl.createDiv({ cls: "zb-tip" });
-    this.helpEl?.before(bar); // 移动端 flex 末项顺序：技巧条排在 "?" 按钮上方
+    // v1.2.58 起：技巧条作为页签内容容器 .zb-panel 的末子，正常流跟在内容之后、随列表滚动（不再 absolute 贴面板底）
+    const bar = this.panelEl.createDiv({ cls: "zb-tip" });
     const ico = bar.createDiv({ cls: "zb-tip-ico" });
     setIcon(ico, "bulb");
     bar.createDiv({ cls: "zb-tip-text", text: TIPS[idx] });
@@ -662,12 +665,8 @@ export class XingzhiView extends ItemView {
     setIcon(close, "x");
     close.setAttr("title", "关闭本次提示");
     this.bindTap(close, () => { this.hideTip(); this.scheduleTip(60000, 240000); });
-    // 桌面端浮条 absolute 贴面板底，与 "?" 按钮一起按状态栏可见高度抬高避让（移动端两元素为流内/sticky，bottom 无效）
-    if (!Platform.isMobileApp) {
-      const b = this.bottomClear() + "px";
-      bar.setCssStyles({ bottom: b });
-      this.helpEl?.setCssStyles({ bottom: b });
-    }
+    // 桌面端 "?" 按钮仍 absolute 贴底、按状态栏可见高度抬高避让（技巧条已入流无需定位；移动端为 sticky）
+    if (!Platform.isMobileApp) this.helpEl?.setCssStyles({ bottom: this.bottomClear() + "px" });
     this.tipEl = bar;
     window.clearTimeout(this.tipHideTimer);
     this.tipHideTimer = window.setTimeout(() => { this.hideTip(); this.scheduleTip(120000, 360000); }, 16000);

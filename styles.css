@@ -258,17 +258,17 @@
 .zb-brand { display: inline-flex; align-items: center; flex: none; align-self: center; color: var(--interactive-accent); }
 .zb-brand .zb-i { width: 1em; height: 1em; }
 
-/* —— 操作技巧提示浮条（v1.2.23）：贴面板底部，最多两行 —— */
-.zb-tip { position: absolute; left: 50px; right: 12px; bottom: 10px; z-index: 7; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
+/* —— 操作技巧提示条（v1.2.23；v1.2.58 起随内容之后）：正常流跟在页签内容末尾、随列表滚动，最多两行 —— */
+.zb-tip { flex: none; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
 .zb-tip-ico { flex: none; color: var(--interactive-accent); }
 .zb-tip-ico .zb-i { width: 15px; height: 15px; }
 .zb-tip-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
 .zb-tip-btn { flex: none; cursor: pointer; color: var(--text-faint); padding: 2px; border-radius: 5px; }
 .zb-tip-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .zb-tip-btn .zb-i { width: 14px; height: 14px; }
-/* 移动端：抽屉容器带 transform，fixed 会退化相对抽屉定位、落到顶部 chrome 下被压住；
-   改正常流，贴底由 "?" 按钮（flex 末项 + margin-top:auto + sticky）承担，技巧条排在它上方 */
-.is-mobile .zb-tip { position: static; flex: none; }
+/* 移动端：技巧条与桌面同走正常流，作为 .zb-panel 末子跟在内容之后、随 .zb-root 滚动；
+   抽屉容器带 transform 会让 absolute/fixed 退化，正常流恰好规避（v1.2.58 起两端一致，保留 flex:none 防拉伸） */
+.is-mobile .zb-tip { flex: none; }
 
 /* —— 面板左下角 "?" 技巧入口（v1.2.31）：点击弹技巧一览 —— */
 .zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--interactive-accent); color: var(--interactive-accent); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
