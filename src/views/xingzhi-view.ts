@@ -786,6 +786,8 @@ export class XingzhiView extends ItemView {
     const bar = host.createDiv({ cls: "zb-bar" });
     this.dateNav(bar, (d) => this.navDay(d));
     const tasks = this.plugin.index.tasksByDate(this.selectedDate);
+    // 列表前的应景谚语（v1.2.66 立，v1.2.68 移至列表前）：放在可横滑列表框之外，不与滑动区混淆
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
     // 移动端横滑翻日记收进带边框的列表区（v1.2.62，框即滑动范围）：左滑=下一篇、右滑=上一篇「带未完成任务的日记」
     // （只有已完成的自动跳过，尽头自会 Notice）；起点落在任务行上时不介入，让位给任务行左滑操作
     const box = host.createDiv({ cls: "zb-listbox" });
@@ -797,8 +799,6 @@ export class XingzhiView extends ItemView {
     const openN = tasks.filter((t) => !t.checked).length;
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
     this.renderTaskList(box, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
-    // 列表尾部的应景谚语（v1.2.66）：放在可横滑列表框之外，不与滑动区混淆
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
   }
 
   // —— 日历（月/周双模式） ——
@@ -1028,6 +1028,12 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
+    const dayTasks = byDate.get(this.selectedDate) || [];
+    // 列表前的应景谚语（v1.2.67 第4处，v1.2.68 移至列表前并按完成度分池）：
+    // 全部完成用 full 池（收束告捷，含"止于此，亦是分寸"），尚有未完用 part 池（留口待续），无任务不显示
+    if (dayTasks.length) {
+      host.createDiv({ cls: "zb-quote-line", text: dailyQuote(dayTasks.every((t) => t.checked) ? "full" : "part", this.selectedDate) });
+    }
     // 日历页下方任务列表区同样套边框（v1.2.62，框即滑动范围）横滑翻页，但凡是「带任务的日记」都可跳
     // （含全部完成的日子，便于复盘）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
     const box = sec.createDiv({ cls: "zb-listbox" });
@@ -1037,9 +1043,7 @@ export class XingzhiView extends ItemView {
     });
     box.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
-    this.renderTaskList(box, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
-    // 列表尾部的应景谚语（v1.2.67 第4处）：放可横滑框外，复盘语境用 done 池、跟随所选日期
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", this.selectedDate) });
+    this.renderTaskList(box, dayTasks, emptyText, DONE_STATE_TEXT);
   }
 
   // —— 统计 ——
@@ -1077,6 +1081,8 @@ export class XingzhiView extends ItemView {
       (t) => t.date && (!this.statsFrom || t.date >= this.statsFrom) && (!this.statsTo || t.date <= this.statsTo),
     );
 
+    // 标签统计前的应景谚语（v1.2.67 第5处，v1.2.68 移至此处）：盘点/积累语境 stats 池，随当天
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("stats", fmtDate(new Date())) });
     host.createDiv({ cls: "zb-sub zb-sub-gap", text: "标签统计（" + (this.statsFrom || "起·不限") + " ~ " + (this.statsTo || "止·不限") + "）" });
     const tags = countTags(inRange);
     const tagBox = host.createDiv({ cls: "zb-tagbox" });
@@ -1140,8 +1146,6 @@ export class XingzhiView extends ItemView {
     go.addEventListener("click", run);
     keySel.addEventListener("change", run);
     run();
-    // 统计页尾部的应景谚语（v1.2.67 第5处）：盘点/积累语境 stats 池，随当天
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("stats", fmtDate(new Date())) });
   }
   // —— 已完成 ——
   private renderDone(host: HTMLElement) {
@@ -1205,6 +1209,8 @@ export class XingzhiView extends ItemView {
       if (!allSel) for (const t of shown) this.doneSel.add(XingzhiView.selKey(t));
       this.renderPanel();
     });
+    // 列表前的应景谚语（v1.2.66 立，v1.2.68 移至列表前）：done 池随当天，只建一次不随筛选重建
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", fmtDate(new Date())) });
     const list = host.createDiv({ cls: "zb-donelist" });
     const run = () => {
       this.doneFrom = from.value;
@@ -1237,8 +1243,6 @@ export class XingzhiView extends ItemView {
           onToggle: (on) => { if (on) this.doneSel.add(XingzhiView.selKey(t)); else this.doneSel.delete(XingzhiView.selKey(t)); },
         });
       }
-      // 完成列表尾部的应景谚语（v1.2.66）：复盘语境，同日固定
-      list.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", fmtDate(new Date())) });
     };
     [from, to, tagSel].forEach((el) => el.addEventListener("change", run));
     run();

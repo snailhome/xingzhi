@@ -37,7 +37,8 @@ export const TIPS: string[] = [
 ];
 
 // 应景谚语（v1.2.66）：「行止有度」风格的短句，按表面分池；池大句多，按日取模不定期轮换、同一天内固定一句
-export const QUOTES: Record<"input" | "today" | "done" | "stats", string[]> = {
+// v1.2.68：full=日历所选日全部完成、part=所选日尚有未完，两池分用（"止于此，亦是分寸"入 full 池）
+export const QUOTES: Record<"input" | "today" | "done" | "full" | "part" | "stats", string[]> = {
   input: [
     "记下来，心就有了落点。",
     "落笔即安顿，写下便轻了。",
@@ -86,6 +87,38 @@ export const QUOTES: Record<"input" | "today" | "done" | "stats", string[]> = {
     "给昨天收个尾，给今天留个口。",
     "结笔从容，回头坦荡。",
   ],
+  full: [
+    "止于此，亦是分寸。",
+    "一日之事，一日而毕。",
+    "诸事归零，心自从容。",
+    "当天的账当天结清。",
+    "做完的都结了，剩下的都是新的。",
+    "满盘皆收，落子无悔。",
+    "今日事毕，好梦有份。",
+    "事不过夜，是给自己的交代。",
+    "全部收尾，是给这一天的敬意。",
+    "结得干净，开得轻松。",
+    "无挂无碍，翻篇最爽快。",
+    "一天的分寸，藏在最后一勾里。",
+    "该止的止住了，该行才有底气。",
+    "收刀入鞘，满堂皆安。",
+  ],
+  part: [
+    "事未竟，气不断。",
+    "留几笔明日，也是章法。",
+    "未完不是欠账，是待续。",
+    "缓一缓不碍大局，放一放更见轻重。",
+    "做不完的，先排好次序。",
+    "今日留白，明日着墨。",
+    "事分缓急，剩下的先挑要紧。",
+    "未竟之事，自有它的时辰。",
+    "行到半处，亦是功夫。",
+    "收不拢的日子，先收心。",
+    "剩三两件，正好给明天留门。",
+    "不急，账在；不拖，事在。",
+    "今日未尽，明日再续，如此而已。",
+    "与未完成和平相处，也是行止。",
+  ],
   stats: [
     "温故而知新。",
     "数不在多，有恒则明。",
@@ -105,7 +138,7 @@ export const QUOTES: Record<"input" | "today" | "done" | "stats", string[]> = {
 };
 
 // 按 日期+池名 取模选句：同日稳定、跨日变化
-export function dailyQuote(kind: "input" | "today" | "done" | "stats", dateStr: string): string {
+export function dailyQuote(kind: "input" | "today" | "done" | "full" | "part" | "stats", dateStr: string): string {
   const pool = QUOTES[kind];
   let h = 0;
   for (const ch of dateStr + kind) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
