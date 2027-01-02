@@ -1108,18 +1108,16 @@ export class XingzhiView extends ItemView {
     return [mon.format("YYYY-MM-DD"), mon.clone().add(6, "days").format("YYYY-MM-DD")];
   }
 
-  // 快选按钮（v1.2.76）：图标化但带两字短标签与悬停说明，保证四键可区分
+  // 快选按钮（v1.2.76 图标混合版，v1.2.77 改纯文本）：文字直书区间名，悬停补充说明
   private quickBtns(form: HTMLElement, apply: (f: string, t: string) => void) {
-    const defs: { icon: string; label: string; title: string; key: "lm" | "lmt" | "tm" | "tw" }[] = [
-      { icon: "calendar-x", label: "上月", title: "上一个自然月整月", key: "lm" },
-      { icon: "history", label: "至今", title: "上月 1 日起到今天", key: "lmt" },
-      { icon: "calendar", label: "本月", title: "本月 1 日至月末", key: "tm" },
-      { icon: "calendar-days", label: "本周", title: "本周一至本周日", key: "tw" },
+    const defs: { label: string; title: string; key: "lm" | "lmt" | "tm" | "tw" }[] = [
+      { label: "上月", title: "上一个自然月整月", key: "lm" },
+      { label: "上月至今", title: "上月 1 日起到今天", key: "lmt" },
+      { label: "本月", title: "本月 1 日至月末", key: "tm" },
+      { label: "本周", title: "本周一至本周日", key: "tw" },
     ];
     for (const d of defs) {
-      const b = form.createEl("button", { cls: "zb-ibtn zb-quick-btn", attr: { title: d.title } });
-      setIcon(b, d.icon);
-      b.createSpan({ cls: "zb-quick-tag", text: d.label });
+      const b = form.createEl("button", { cls: "zb-quick-btn", text: d.label, attr: { title: d.title } });
       b.addEventListener("click", () => {
         const r = this.quickRange(d.key);
         apply(r[0], r[1]);

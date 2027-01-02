@@ -136,10 +136,10 @@
 .zb-ibtn:hover { color: var(--text-normal); border-color: var(--text-muted); background: var(--background-modifier-hover); }
 .zb-add-btn.zb-ibtn, .zb-go.zb-ibtn { color: var(--text-on-accent); background: var(--interactive-accent); border-color: transparent; }
 .zb-add-btn.zb-ibtn:hover, .zb-go.zb-ibtn:hover { background: var(--interactive-accent-hover); }
-/* 快选区间按钮（v1.2.76）：图标 + 两字短标签，宽度自适应 */
-.zb-quick-btn { width: auto; padding: 0 7px; gap: 4px; font-size: 12px; color: var(--text-muted); }
-.zb-quick-btn .zb-i { width: 13px; height: 13px; }
-.zb-quick-tag { line-height: 1; white-space: nowrap; }
+/* 快选区间按钮（v1.2.77 纯文本）：与日期框同款小圆角描边，宽度随四字标签自适应 */
+.zb-quick-btn { font-size: 12px; line-height: 1; border-radius: 6px; padding: 5px 8px; white-space: nowrap; border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted); cursor: pointer; box-shadow: none; }
+.zb-quick-btn:hover { color: var(--text-normal); border-color: var(--text-faint); }
+.zb-quick-btn:active { background: var(--background-modifier-hover); }
 .zb-open .zb-i { width: 13px; height: 13px; }
 
 /* —— 标签页：图标+名称，窄栏只留图标 —— */
