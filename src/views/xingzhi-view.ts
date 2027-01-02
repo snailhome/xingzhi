@@ -114,6 +114,14 @@ export class XingzhiView extends ItemView {
       if (def.id === this.tab) btn.addClass("is-active");
       btn.addEventListener("click", () => { this.tab = def.id; this.renderShell(); });
     }
+    // 页签条横滑切页（v1.2.63，仅移动端引擎内建生效）：左滑=下一页签、右滑=上一页签，首尾循环；
+    // 轻点仍是原生切页，横向判定后 preventDefault 吃掉本次手势、不会误触页签按钮
+    this.attachHSwipe(tabs, () => false, (dir) => {
+      const idx = tabDefs.findIndex((d) => d.id === this.tab);
+      if (idx < 0) return;
+      this.tab = tabDefs[(idx + dir + tabDefs.length) % tabDefs.length].id;
+      this.renderShell();
+    });
     // 窄栏时自动收起文字，只留图标（悬浮提示仍可见）
     this.tabsRO?.disconnect();
     this.tabsRO = new ResizeObserver(() => tabs.toggleClass("zb-tabs--mini", tabs.clientWidth > 0 && tabs.clientWidth < 300));
