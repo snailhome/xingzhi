@@ -1,6 +1,6 @@
 /* 行止（Memo 风格）样式 */
 .zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; --xz-swipe-pad: 132px; /* 约 3 行任务高度：移动端列表下方的横滑操作带 */ }
-.zb-entry { background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 12px; }
+.zb-entry { background: var(--background-secondary); border-radius: 12px; padding: 12px; } /* v1.2.64 去外框只留背景：全面板统一「有框=可横滑」，输入区不可滑故去框 */
 .zb-entry-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; letter-spacing: 1px; }
 .zb-entry-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .zb-entry-sub { font-size: 11.5px; color: var(--text-muted); letter-spacing: 0.4px; line-height: 1.4; }
@@ -165,7 +165,8 @@
 .zb-entry-title { display: flex; align-items: flex-end; gap: 6px; }
 .zb-ver { margin-left: 0; vertical-align: 0; }
 
-/* 页签组外框：视图区分 */
+/* 页签组外框：视图区分。v1.2.64 起全面板统一「有加外框=可横滑（列表框 .zb-listbox、日历网格 .zb-cal、页签条 .zb-tabs），
+   不可滑区块（录入区 .zb-entry、技巧条 .zb-tip）只留背景/投影不加框」 */
 .zb-tabs { border: 1px solid var(--background-modifier-border); background: var(--background-secondary); border-radius: 10px; padding: 4px 5px; }
 .zb-tab { background: transparent; }
 .zb-tab:hover { background: var(--background-modifier-hover); }
@@ -269,7 +270,7 @@
 .zb-brand .zb-i { width: 1em; height: 1em; }
 
 /* —— 操作技巧提示条（v1.2.23；v1.2.58 起随内容之后）：正常流跟在页签内容末尾、随列表滚动，最多两行 —— */
-.zb-tip { flex: none; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); }
+.zb-tip { flex: none; display: flex; align-items: center; gap: 8px; background: var(--background-secondary); border-radius: 10px; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); padding: 7px 10px; font-size: 12px; color: var(--text-muted); } /* v1.2.64 去外框（不可滑区块不加框），靠背景+投影浮起与列表区分 */
 .zb-tip-ico { flex: none; color: var(--interactive-accent); }
 .zb-tip-ico .zb-i { width: 15px; height: 15px; }
 .zb-tip-text { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
