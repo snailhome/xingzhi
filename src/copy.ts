@@ -37,7 +37,7 @@ export const TIPS: string[] = [
 ];
 
 // 应景谚语（v1.2.66）：「行止有度」风格的短句，按表面分池；池大句多，按日取模不定期轮换、同一天内固定一句
-export const QUOTES: Record<"input" | "today" | "done", string[]> = {
+export const QUOTES: Record<"input" | "today" | "done" | "stats", string[]> = {
   input: [
     "记下来，心就有了落点。",
     "落笔即安顿，写下便轻了。",
@@ -86,10 +86,26 @@ export const QUOTES: Record<"input" | "today" | "done", string[]> = {
     "给昨天收个尾，给今天留个口。",
     "结笔从容，回头坦荡。",
   ],
+  stats: [
+    "温故而知新。",
+    "数不在多，有恒则明。",
+    "日积一寸，月成一尺。",
+    "细水长流，滴水穿石。",
+    "看数不是为了比，是为了知止。",
+    "跬步，也作数。",
+    "昨日之绩，今日之基。",
+    "账不记不清，数不看不知。",
+    "标签成串，日子成链。",
+    "复盘，是把经历变成经验。",
+    "数里看得见分寸。",
+    "弦歌不辍，日月有成。",
+    "不求速，但求持续。",
+    "小成即记，大成可期。",
+  ],
 };
 
 // 按 日期+池名 取模选句：同日稳定、跨日变化
-export function dailyQuote(kind: "input" | "today" | "done", dateStr: string): string {
+export function dailyQuote(kind: "input" | "today" | "done" | "stats", dateStr: string): string {
   const pool = QUOTES[kind];
   let h = 0;
   for (const ch of dateStr + kind) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

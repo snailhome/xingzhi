@@ -1038,6 +1038,8 @@ export class XingzhiView extends ItemView {
     box.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
     this.renderTaskList(box, byDate.get(this.selectedDate) || [], emptyText, DONE_STATE_TEXT);
+    // 列表尾部的应景谚语（v1.2.67 第4处）：放可横滑框外，复盘语境用 done 池、跟随所选日期
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", this.selectedDate) });
   }
 
   // —— 统计 ——
@@ -1138,6 +1140,8 @@ export class XingzhiView extends ItemView {
     go.addEventListener("click", run);
     keySel.addEventListener("change", run);
     run();
+    // 统计页尾部的应景谚语（v1.2.67 第5处）：盘点/积累语境 stats 池，随当天
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("stats", fmtDate(new Date())) });
   }
   // —— 已完成 ——
   private renderDone(host: HTMLElement) {
