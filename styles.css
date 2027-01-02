@@ -173,11 +173,11 @@
 /* 多行任务正文换行显示 */
 .zb-body { white-space: pre-line; }
 
-/* —— 提醒浮窗：正文 + 关闭按钮（v1.0.42） —— */
-.zb-notice { display: flex; align-items: flex-start; gap: 10px; }
-.zb-notice-body { flex: 1; min-width: 0; }
+/* —— 提醒浮窗（v1.0.42，v1.2.51 改原生主题跟随）：正文交给原生 Notice 消息节点跟随深浅色主题，
+   插件只追加第二行与右上角关闭按钮，不再 empty+重建（那会破坏主题、浅色下变黑）—— */
+.zb-notice { position: relative; padding-right: 22px; }
 .zb-notice-line2 { font-size: var(--font-ui-smaller); opacity: 0.65; margin-top: 2px; }
-.zb-notice-close { flex: none; cursor: pointer; opacity: 0.5; padding: 1px; }
+.zb-notice-close { position: absolute; top: 2px; right: 0; cursor: pointer; opacity: 0.5; padding: 1px; }
 .zb-notice-close:hover { opacity: 1; }
 .zb-notice-close .zb-i { width: 14px; height: 14px; }
 
@@ -289,12 +289,13 @@
 }
 .zb-input.zb-pulse { animation: zb-input-breathe 2.6s ease-in-out; }
 
-/* —— 横滑到位边缘提示（v1.2.30）—— */
-/* 拖拽幅度越过翻页阈值时，面板对应侧边缘点亮（左滑亮左缘、右滑亮右缘），回落或松手即灭。
-   用 .zb-root 的 inset box-shadow：滚动容器的自身阴影钉在可视边框上，不随内容滚动 */
-.zb-root { transition: box-shadow .15s ease; }
-.zb-root.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
-.zb-root.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }
+/* —— 横滑到位边缘提示（v1.2.30，v1.2.51 收窄到滑动区）—— */
+/* 拖拽幅度越过翻页阈值时，可滑动区对应侧边缘点亮（左滑亮左缘、右滑亮右缘），回落或松手即灭。
+   闪灯类只加在本次滑动目标（.zb-panel / .zb-cal / .zb-cal-detail）上，不再点亮整块面板根容器；
+   用 inset box-shadow：竖向边缘线钉在该元素可视左右边框上，不随内容纵向滚动 */
+.zb-panel, .zb-cal, .zb-cal-detail { transition: box-shadow .15s ease; }
+.zb-flash-l { box-shadow: inset 3px 0 0 -1px var(--interactive-accent), inset 18px 0 22px -16px var(--interactive-accent); }
+.zb-flash-r { box-shadow: inset -3px 0 0 -1px var(--interactive-accent), inset -18px 0 22px -16px var(--interactive-accent); }
 
 /* —— 任务行左滑到位亮右边框（v1.2.33 左侧 → v1.2.34 改右侧，用户要求）：卡片是"滑块"，滑过全部按钮宽度
    时其右侧边缘（紧邻露出按钮）亮起主题色，作为到位指示；卡片右侧同时带圆角更像滑块把手 —— */

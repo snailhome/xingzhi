@@ -160,13 +160,12 @@ export class ReminderService {
     const prefix = missed ? "补提醒 · " : "⏰ ";
     const title = t.body || "待办任务";
     const secs = Math.max(1, this.plugin.settings.reminderDuration || 10);
-    const notice = new Notice("", secs * 1000);
+    // 直接传真实文本创建原生 Notice，保留深浅色主题跟随；切勿 new Notice("") 再 empty 重建——
+    // 那会破坏核心 .notice 结构，导致浅色主题下浮窗变黑、文字与背景同色不可见（同轻提示 v1.2.49 教训）。
+    const notice = new Notice(prefix + t.time + " · " + title, secs * 1000);
     const nel = notice.messageEl;
-    nel.empty();
     nel.addClass("zb-notice");
-    const nbody = nel.createDiv({ cls: "zb-notice-body" });
-    nbody.createDiv({ cls: "zb-notice-line1", text: prefix + t.time + " · " + title });
-    nbody.createDiv({ cls: "zb-notice-line2", text: "来自 " + date + " 的日记" });
+    nel.createDiv({ cls: "zb-notice-line2", text: "来自 " + date + " 的日记" });
     const nclose = nel.createDiv({ cls: "zb-notice-close" });
     setIcon(nclose, "x");
     nclose.setAttr("title", "关闭提醒");
