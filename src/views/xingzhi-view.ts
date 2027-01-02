@@ -12,7 +12,7 @@ interface MomentFactory {
 }
 const moment = obsidianMoment as unknown as MomentFactory;
 import type XingzhiPlugin from "../main";
-import { DONE_STATE_TEXT, dailyQuote, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, TIPS_TITLE, VIEW_SUBTITLE } from "../copy";
+import { dailyQuote, EMPTY_TODAY_TEXT, PLUGIN_NAME, TIPS, TIPS_TITLE, VIEW_SUBTITLE } from "../copy";
 import { fmtDate, parseNatural } from "../nl-date";
 import type { Task } from "../parser";
 import { countTags, sumField, fmtMinutes, isoWeek } from "../stats";
@@ -338,11 +338,12 @@ export class XingzhiView extends ItemView {
   }
 
   // —— 任务列表公共渲染 ——
-  private renderTaskList(host: HTMLElement, tasks: Task[], emptyText: string, doneText?: string) {
-    if (!tasks.length) { host.createDiv({ cls: "zb-empty", text: emptyText }); return; }
+  // v1.2.70：全部完成时不再插「止于此」分隔语——收束职责已由列表项正上方的应景谚语承担，避免同屏重复；
+  // emptyText 传空串表示空列表时不置任何占位文案
+  private renderTaskList(host: HTMLElement, tasks: Task[], emptyText?: string) {
+    if (!tasks.length) { if (emptyText) host.createDiv({ cls: "zb-empty", text: emptyText }); return; }
     const open = tasks.filter((t) => !t.checked).sort(XingzhiView.byTimeThenLine);
     const done = tasks.filter((t) => t.checked).sort(XingzhiView.byTimeThenLine);
-    if (doneText && !open.length) host.createDiv({ cls: "zb-done-note", text: doneText });
     for (const t of [...open, ...done]) this.renderTaskRow(host, t);
   }
 
@@ -796,9 +797,10 @@ export class XingzhiView extends ItemView {
     const stat = box.createDiv({ cls: "zb-sub" });
     const openN = tasks.filter((t) => !t.checked).length;
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
-    // 列表项正上方的应景谚语（v1.2.69 按用户截图定位）：统计行与首张卡片之间，框内
-    box.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
-    this.renderTaskList(box, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
+    // v1.2.70 待办页只列未完成项（已完成数在统计行，明细去日历/完成页看）；全部完成时空列表不置占位文案，
+    // 谚语改用 full 池收束（与日历同规则），尚有未完成时用 today 池行动节奏
+    box.createDiv({ cls: "zb-quote-line", text: dailyQuote(tasks.length && !openN ? "full" : "today", this.selectedDate) });
+    this.renderTaskList(box, tasks.filter((t) => !t.checked), tasks.length ? "" : EMPTY_TODAY_TEXT);
   }
 
   // —— 日历（月/周双模式） ——
@@ -1043,7 +1045,8 @@ export class XingzhiView extends ItemView {
       box.createDiv({ cls: "zb-quote-line", text: dailyQuote(dayTasks.every((t) => t.checked) ? "full" : "part", this.selectedDate) });
     }
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
-    this.renderTaskList(box, dayTasks, emptyText, DONE_STATE_TEXT);
+    // 日历详情照旧列全部任务项（未完成在前，v1.2.70 仅去掉「止于此」分隔语，收束交给上方谚语）
+    this.renderTaskList(box, dayTasks, emptyText);
   }
 
   // —— 统计 ——
