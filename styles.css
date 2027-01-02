@@ -1,5 +1,5 @@
 /* 行止（Memo 风格）样式 */
-.zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; --xz-swipe-pad: 132px; /* 约 3 行任务高度：移动端列表下方的横滑操作带 */ }
+.zb-root { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; height: 100%; position: relative; --xz-swipe-pad: 100px; /* 移动端列表下方的横滑操作带（v1.2.83 由 132px 调至 100px） */ }
 .zb-entry { background: var(--background-secondary); border-radius: 12px; padding: 12px; } /* v1.2.64 去外框只留背景：全面板统一「有框=可横滑」，输入区不可滑故去框 */
 .zb-entry-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; letter-spacing: 1px; }
 .zb-entry-head-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -19,8 +19,8 @@
 .zb-tab.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .zb-panel { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 /* 移动端横滑翻日记的任务列表框（待办/日历详情共用）：外框线标示可滑动范围，详见 .is-mobile .zb-listbox；
-   v1.2.80 起两端加高：桌面保底 300px，移动端保底 42vh（空列表日也有足够滑动区） */
-.zb-listbox { display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
+   v1.2.80 起两端加高，v1.2.83 用户嫌底部留白过大各减 1/3：桌面保底 200px、移动端保底 28vh */
+.zb-listbox { display: flex; flex-direction: column; gap: 8px; min-height: 200px; }
 /* 换日底色交替（v1.2.82）：每次成功切换日记日期，列表框在「常态 ↔ 淡染」两档间翻转，
    滑动切日后一眼确认已换天；淡染用主题 accent 低透明度，深浅色主题皆适配 */
 .zb-listbox.zb-tint { background: color-mix(in srgb, var(--interactive-accent) 7%, transparent); border-radius: 12px; }
@@ -235,7 +235,7 @@
 /* 移动端可横滑区域统一加外框线标示范围（v1.2.62）：任务列表框（待办/日历详情 .zb-listbox）框内空白
    （标题行、卡片间隙、底部约 3 行高滑动带）起手即翻日记；日历网格 .zb-cal 加同款框，横滑翻周/月；
    起点落在任务卡片上仍先行内左滑操作、不介入翻页 */
-.is-mobile .zb-listbox { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px 8px var(--xz-swipe-pad); min-height: 42vh; }
+.is-mobile .zb-listbox { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px 8px var(--xz-swipe-pad); min-height: 28vh; }
 .is-mobile .zb-cal { border: 1px solid var(--background-modifier-border); border-radius: 12px; padding: 8px; }
 .is-mobile .zb-entry, .is-mobile .zb-tabs { flex-shrink: 0; }
 
