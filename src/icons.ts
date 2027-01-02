@@ -22,6 +22,7 @@ const INNER: Record<string, string> = {
   "bulb": '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a7 7 0 0 0-4 12.7c.7.55 1 1.4 1 2.3h6c0-.9.3-1.75 1-2.3a7 7 0 0 0-4-12.7z"/>',
   "refresh": '<path d="M21 12a9 9 0 1 1-2.8-6.5"/><path d="M21 3v5.5h-5.5"/>',
   "more-vertical": '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+  "move-right": '<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
   "help-circle": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.3"/><path d="M12 17.5h.01"/>',
   "chevron-down": '<path d="m6 9 6 6 6-6"/>',
   // 品牌图标「艮 ☶」：上实爻、下两虚爻（山卦），与「时止则止」卦辞同源

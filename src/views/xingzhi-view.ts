@@ -3,7 +3,7 @@
 import { ItemView, MarkdownView, Notice, Platform, TFile, WorkspaceLeaf, moment as obsidianMoment } from "obsidian";
 import type { Moment } from "moment";
 import { setIcon } from "../icons";
-import { zbConfirm } from "../dialogs";
+import { zbConfirm, zbMoveTarget } from "../dialogs";
 
 // Obsidian 内置 moment：命名空间导入在 esModuleInterop 下丢失调用签名，这里按实际用法补齐类型
 interface MomentFactory {
@@ -384,7 +384,13 @@ export class XingzhiView extends ItemView {
     const actions = row.createDiv({ cls: "zb-swipe" });
     actions.addEventListener("pointerdown", (e) => e.stopPropagation()); // 操作区内按下不启动行拖拽
     actions.addEventListener("click", (e) => { if (e.target === actions) this.closeSwipes(); }); // 点露出的空白预留区同样收起
-    // 操作区预留三个按钮位（当前只放删除，靠右对齐）
+    // 操作区预留三个按钮位（当前放 移动+删除，靠右对齐；锁定位移按已排按钮组宽度自动适配）
+    // 移动：收起滑开 → 弹出目标日期选择框（前一天/后一天/指定日期），目标日无日记时询问创建
+    this.swipeBtn(actions, "move-right", "移动", async () => {
+      if (!row.hasClass("zb-swipe-open")) return; // 未锁定滑开时按钮不可操作
+      this.closeSwipes();
+      await this.moveTask(t);
+    }, "is-move");
     // 删除三段式：锁定露出 → 灰色确认提示期（点击无效）→ 变红后可点执行；
     // 两点式已足够防误触，并绕开移动端模态框被抽屉遮挡的历史问题
     let phase = 0, t1 = 0, t2 = 0;
@@ -427,7 +433,7 @@ export class XingzhiView extends ItemView {
       }
       try { row.setPointerCapture(e.pointerId); } catch { /* 捕获失败降级到隐式捕获 */ }
       sx = e.clientX; sy = e.clientY; dragging = true; decided = false;
-      // 到位阈值 = 已排按钮组宽度：卡片右缘滑到按钮左侧即到位（当前 1 个删除 = 56px），
+      // 到位阈值 = 已排按钮组宽度：卡片右缘滑到按钮左侧即到位（当前移动+删除 2 钮 = 112px），
       // 拖拽最多滑到该位、不暴露未排按钮的空预留位
       thr = this.swipeReveal(row);
       base = this.swipeRowEl === row ? -thr : 0;
@@ -691,6 +697,13 @@ export class XingzhiView extends ItemView {
     menu.addEventListener("pointerup", () => this.keepRightDrawer());
     const r = btn.getBoundingClientRect();
     menu.setCssStyles({ position: "fixed", top: (r.bottom + 4) + "px", left: Math.max(8, r.right - 132) + "px" });
+    const mv = menu.createDiv({ cls: "zb-menu-item" });
+    setIcon(mv, "move-right");
+    mv.createSpan({ text: "移动任务" });
+    this.bindTap(mv, async () => {
+      this.closeRowMenu();
+      await this.moveTask(t);
+    });
     const del = menu.createDiv({ cls: "zb-menu-item" });
     setIcon(del, "trash");
     del.createSpan({ text: "删除任务" });
@@ -714,6 +727,27 @@ export class XingzhiView extends ItemView {
     document.addEventListener("keydown", esc, true);
     this.rowMenuCleanup = () => { document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); };
   }
+
+  // 移动任务：弹目标日期选择框（前一天/后一天/指定日期）→ 该日无日记先询问创建 → 原文原样搬移写入
+  private async moveTask(t: Task): Promise<void> {
+    const srcDate = t.date || (t.path.match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? "");
+    if (!srcDate) { this.notice("未能定位任务所在日记的日期", 4000); return; }
+    const target = await zbMoveTarget(this.app, srcDate, t.body || t.raw.trim());
+    if (!target) return;
+    const folder = this.plugin.settings.dailyFolder.replace(/\/+$/, "");
+    const destPath = folder + "/" + target + ".md";
+    if (destPath === t.path) { this.notice("任务已在这一天的日记里", 3000); return; }
+    if (!(this.app.vault.getAbstractFileByPath(destPath) instanceof TFile)) {
+      const ok = await zbConfirm(this.app, "创建日记", target + " 还没有日记。\n要先创建一篇，再把任务移过去吗？");
+      if (!ok) return;
+    }
+    const done = await this.plugin.writer.move(t, target);
+    if (done) {
+      this.plugin.refreshViews();
+      this.plugin.reminders.check();
+    }
+  }
+
   private dateNav(bar: HTMLElement, onNav: (delta: number) => void) {
     this.iconBtn(bar, "zb-nav", "chevron-left", "上一篇日记（Alt+,）", () => onNav(-1));
     const label = bar.createDiv({ cls: "zb-nav-label zb-date-link", text: this.selectedDate });

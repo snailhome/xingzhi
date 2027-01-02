@@ -144,4 +144,32 @@ export class TaskWriter {
     if (failed) new Notice("任务行已被修改，未执行删除，请刷新后重试", 6000);
     else { await this.index.forceScan(file); new Notice("已删除任务", 2500); }
   }
+
+  // 移动任务：从源日记删掉原行（锚点校验同 remove），把原文原样插入目标日期日记——
+  // 勾选状态、⏰ 时间、续行、标签全部保留；目标日无日记则按模板新建（ensureDailyFile）
+  async move(task: Task, toDate: string): Promise<boolean> {
+    const src = this.app.vault.getAbstractFileByPath(task.path);
+    if (!(src instanceof TFile)) { new Notice("找不到日记文件", 4000); return false; }
+    const rawLines = task.raw.replace(/\s+$/, "").split("\n");
+    const first = rawLines[0];
+    let failed = false;
+    this.index.suppress(src.path);
+    await this.app.vault.process(src, (content) => {
+      const lines = content.split(/\r?\n/);
+      const i = task.lineNo >= 0 && task.lineNo < lines.length && this.sameLine(lines[task.lineNo], first)
+        ? task.lineNo
+        : lines.findIndex((l) => this.sameLine(l, first));
+      if (i === -1) { failed = true; return content; }
+      lines.splice(i, rawLines.length);
+      return lines.join("\n");
+    });
+    if (failed) { new Notice("任务行已被修改，未执行移动，请刷新后重试", 6000); return false; }
+    await this.index.forceScan(src);
+    const dest = await this.ensureDailyFile(toDate);
+    this.index.suppress(dest.path);
+    await this.app.vault.process(dest, (content) => this.insertIntoContent(content, rawLines.join("\n")));
+    await this.index.forceScan(dest);
+    new Notice("已移动任务到 " + toDate, 3000);
+    return true;
+  }
 }

@@ -22,7 +22,7 @@
 .zb-sub { font-size: 12px; color: var(--text-muted); margin: 6px 0 2px; }
 .zb-sub-gap { margin-top: 14px; }
 .zb-task { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); }
-.zb-task.is-done .zb-body { text-decoration: line-through; color: var(--text-faint); }
+.zb-task.is-done .zb-body { color: var(--text-faint); }
 /* 移动端左滑操作：上层卡片跟手移开、垫底按钮原地露出（宽度与视图 SWIPE_W=168 同步，容纳三按钮） */
 .zb-task { position: relative; overflow: hidden; }
 .is-mobile .zb-task { padding: 0; touch-action: pan-y; }
@@ -33,6 +33,7 @@
 .zb-swipe-btn { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: rgb(255, 255, 255); font-size: 11px; }
 .zb-swipe-btn.is-ok { background: rgb(56, 148, 96); }
 .zb-swipe-btn.is-nav { background: rgb(112, 122, 138); }
+.zb-swipe-btn.is-move { background: rgb(90, 122, 196); }
 .zb-swipe-btn.is-danger { background: rgb(224, 82, 82); }
 .zb-swipe-btn.is-waiting { background: rgb(150, 150, 158); }
 .zb-swipe-btn:active { filter: brightness(.85); }
@@ -230,6 +231,11 @@
 .zb-confirm h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
 .zb-confirm-body { white-space: pre-wrap; font-size: 13.5px; color: var(--text-normal); line-height: 1.6; }
 .zb-confirm-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+/* 移动任务选择框：前一天/后一天快捷键靠左成组，下方日期输入 + 移动 + 取消 */
+.zb-move-quick { justify-content: flex-start; margin-top: 14px; }
+.zb-move-pick { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.zb-move-pick .zb-date-input { flex: 1; min-width: 0; height: 2em; box-sizing: border-box; }
+.zb-move-pick button:last-child { margin-left: auto; }
 .zb-cal-badge { gap: clamp(1px, 3cqw, 3px); }
 
 /* —— 日历周标题：三档（t1=年月+周 t2=仅年月）；按钮恒显示 —— */
