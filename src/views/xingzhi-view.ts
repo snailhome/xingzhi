@@ -54,6 +54,8 @@ export class XingzhiView extends ItemView {
   private boundaryNotice?: Notice; // 边界/尽头轻提示，滑动开始时清掉，避免残留到下一次手势过程中
   private helpEl?: HTMLElement; // 面板左下角常驻 "?" 技巧入口
   private inputPulseTimer = 0; // 输入框呼吸灯提醒定时器
+  private wasDrawerCollapsed = true; // 移动端右栏抽屉开合沿检测（v1.2.81）
+  private lastPulseAt = 0; // 闪烁冷却时间戳，防 layout-change 连发
 
   constructor(leaf: WorkspaceLeaf, private plugin: XingzhiPlugin) { super(leaf); }
 
@@ -61,7 +63,23 @@ export class XingzhiView extends ItemView {
   getDisplayText() { return this.plugin.settings.viewTitle || PLUGIN_NAME; }
   getIcon() { return "gen"; }
 
-  async onOpen() { this.renderShell(); this.scheduleTip(12000, 40000); this.scheduleInputPulse(); }
+  async onOpen() {
+    // 默认打开页签（v1.2.81，设置页可选待办/日历）：视图创建时生效
+    this.tab = this.plugin.settings.defaultTab;
+    this.renderShell();
+    this.scheduleTip(12000, 40000);
+    this.scheduleInputPulse();
+    // 移动端右栏抽屉每次展开，输入框闪一下提示可输入（v1.2.81；主页签模式面板不在抽屉里，不监听）
+    if (Platform.isMobileApp && this.plugin.settings.openIn === "right") {
+      const rs = this.app.workspace.rightSplit;
+      this.wasDrawerCollapsed = !!rs.collapsed;
+      this.registerEvent(this.app.workspace.on("layout-change", () => {
+        const collapsed = !!rs.collapsed;
+        if (!collapsed && this.wasDrawerCollapsed) this.pulseInput();
+        this.wasDrawerCollapsed = collapsed;
+      }));
+    }
+  }
   async onClose() {
     window.clearTimeout(this.tipShowTimer);
     window.clearTimeout(this.tipHideTimer);
@@ -667,16 +685,24 @@ export class XingzhiView extends ItemView {
   }
 
   // —— 操作技巧浮条：视图打开期间不定时随机弹一则（≤2 行），10 秒自动收起，可刷新/关闭 ——
-  // 输入框呼吸灯提醒（v1.2.32，用户要求）：视图打开期间每 3~8 分钟随机，边框高亮呼吸一次，提示"在这里输入"；
-  // 正在输入（焦点在框内）时不打扰
+  // 输入框呼吸灯一次（v1.2.32 随机轮播 / v1.2.81 右栏展开触发共用）：焦点在框内不打扰，1 秒冷却防连发
+  private pulseInput() {
+    const el = this.inputEl;
+    if (!el || !this.contentEl.isShown() || document.activeElement === el) return;
+    const now = Date.now();
+    if (now - this.lastPulseAt < 1000) return;
+    this.lastPulseAt = now;
+    el.removeClass("zb-pulse"); // 先摘再挂，保证动画可重复触发
+    window.setTimeout(() => {
+      el.addClass("zb-pulse");
+      window.setTimeout(() => el.removeClass("zb-pulse"), 2800);
+    }, 30);
+  }
+
   private scheduleInputPulse() {
     window.clearTimeout(this.inputPulseTimer);
     this.inputPulseTimer = window.setTimeout(() => {
-      const el = this.inputEl;
-      if (el && this.contentEl.isShown() && document.activeElement !== el) {
-        el.addClass("zb-pulse");
-        window.setTimeout(() => el.removeClass("zb-pulse"), 2800);
-      }
+      this.pulseInput();
       this.scheduleInputPulse();
     }, 180000 + Math.random() * 300000);
   }

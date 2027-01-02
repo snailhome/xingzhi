@@ -4,6 +4,7 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type XingzhiPlugin from "./main";
 import { playReminderSound } from "./reminder";
 import { AUTHOR, PLUGIN_NAME, PLUGIN_NAME_EN, QUOTE, SET_MOTTO, SLOGAN, normalizeViewTitle } from "./copy";
+import { VIEW_TYPE_XINGZHI } from "./views/xingzhi-view";
 import { setIcon } from "./icons";
 
 export interface XingzhiSettings {
@@ -20,6 +21,7 @@ export interface XingzhiSettings {
   showWeekNumbers: boolean;   // 日历显示 ISO 周数
   showTips: boolean;          // 面板底部不定时显示操作技巧提示
   openIn: "right" | "main";   // 停靠位置：右栏 / 主页签
+  defaultTab: "today" | "calendar"; // 默认打开页签（v1.2.81）
   openAsHome: boolean;        // 主页签时：作为首页打开并锁定页签
 }
 
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: XingzhiSettings = {
   showWeekNumbers: true,
   showTips: true,
   openIn: "right",
+  defaultTab: "today",
   openAsHome: false,
 };
 
@@ -90,6 +93,19 @@ export class XingzhiSettingTab extends PluginSettingTab {
     new Setting(host).setName("作为首页打开").setDesc("选择「主页签」时生效：启动 Obsidian 即自动打开行止，并把该页签锁定（固定在最前、不被关闭/顶替）")
       .addToggle((t) => t.setValue(this.plugin.settings.openAsHome)
         .onChange(async (v) => { this.plugin.settings.openAsHome = v; await this.plugin.persist(); this.plugin.applyHomePin(); }));
+    new Setting(host).setName("默认打开页签").setDesc("新打开的行止面板落在哪个页签；已打开的面板改动会立即切过去")
+      .addDropdown((d) => d.addOption("today", "待办").addOption("calendar", "日历")
+        .setValue(this.plugin.settings.defaultTab)
+        .onChange(async (v) => {
+          this.plugin.settings.defaultTab = v as "today" | "calendar";
+          await this.plugin.persist();
+          const id = this.plugin.settings.defaultTab;
+          // 已打开的面板即时切换（goTab 相同则自不动作）
+          this.app.workspace.getLeavesOfType(VIEW_TYPE_XINGZHI).forEach((leaf) => {
+            const view = leaf.view as { goTab?: (t: "today" | "calendar") => void };
+            view.goTab?.(id);
+          });
+        }));
     new Setting(host).setName("日历显示周数").setDesc("月视图每行左侧显示 ISO 周数，周视图标题附带周数")
       .addToggle((t) => t.setValue(this.plugin.settings.showWeekNumbers)
         .onChange(async (v) => { this.plugin.settings.showWeekNumbers = v; await this.plugin.persist(); this.plugin.refreshViews(); }));
