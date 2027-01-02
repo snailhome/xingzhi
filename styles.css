@@ -221,6 +221,9 @@
 .is-mobile .zb-entry { padding: 9px 10px; border-radius: 10px; }
 .is-mobile .zb-tabs { position: sticky; top: 0; z-index: 6; background: var(--background-primary); padding: 4px 0; margin: -4px 0; }
 .is-mobile .zb-panel { flex: none; min-height: 55vh; overflow: visible; }
+/* 日历页下方任务列表区（.zb-cal-detail，同为横滑目标）比照待办：移动端撑一段最小高度，
+   任务少时下方留白，滑动翻页可落在这块空白上、不误触任务行 */
+.is-mobile .zb-cal-detail { min-height: 55vh; }
 .is-mobile .zb-entry, .is-mobile .zb-tabs { flex-shrink: 0; }
 
 /* —— OB 主题确认框 —— */
