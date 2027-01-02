@@ -174,8 +174,8 @@
 
 /* 页签组外框：视图区分。v1.2.64 起全面板统一「有加外框=可横滑（列表框 .zb-listbox、日历网格 .zb-cal、页签条 .zb-tabs），
    不可滑区块（录入区 .zb-entry、技巧条 .zb-tip）只留背景/投影不加框」 */
-.zb-tabs { border: 1px solid var(--background-modifier-border); background: var(--background-secondary); border-radius: 10px; padding: 4px 5px; }
-.zb-tab { background: transparent; }
+.zb-tabs { border: 1px solid var(--background-modifier-border); background: color-mix(in srgb, var(--interactive-accent) 6%, var(--background-secondary)); border-radius: 10px; padding: 4px 5px; } /* v1.2.86 栏底加主题色淡染，与面板隔断 */
+.zb-tab { background: var(--background-primary); } /* v1.2.86 页签实体按钮底，淡染栏底上凸起可点 */
 .zb-tab:hover { background: var(--background-modifier-hover); }
 
 /* 删除按钮：悬浮变红 */
@@ -230,7 +230,7 @@
 .zb-preview:empty { display: none; }
 .is-mobile .zb-root { height: 100%; overflow-y: auto; gap: 8px; padding: 8px 10px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .is-mobile .zb-entry { padding: 9px 10px; border-radius: 10px; }
-.is-mobile .zb-tabs { position: sticky; top: 0; z-index: 6; background: var(--background-primary); padding: 4px 0; margin: -4px 0; }
+.is-mobile .zb-tabs { position: sticky; top: 0; z-index: 6; background: color-mix(in srgb, var(--interactive-accent) 6%, var(--background-primary)); padding: 4px 0; margin: -4px 0; } /* v1.2.86 栏底同款淡染，实色不透明仍可垫住上滑内容 */
 .is-mobile .zb-panel { flex: none; overflow: visible; }
 /* 移动端可横滑区域统一加外框线标示范围（v1.2.62）：任务列表框（待办/日历详情 .zb-listbox）框内空白
    （标题行、卡片间隙、底部约 3 行高滑动带）起手即翻日记；日历网格 .zb-cal 加同款框，横滑翻周/月；
