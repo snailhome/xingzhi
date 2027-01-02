@@ -790,12 +790,14 @@ export class XingzhiView extends ItemView {
   // 横向滑动翻页通用：touchstart 记起点，|dx|+|dy|≥10 定主轴——横向接管（拦截右栏抽屉拖拽、
   // 整块 0.35 阻尼跟手），纵向放行页面滚动；幅度不足 max(48px, 宽/5) 只回弹不翻页。
   // skip 命中则本次触摸完全不介入（如任务行让位给左滑删除）。仅移动端生效。
-  // 拖拽幅度一越过翻页阈值，可滑动区那一侧边缘即点亮（左滑亮左侧、右滑亮右侧），回落熄灭——用户不必猜"滑到哪算到位"。
-  // 作用元素是本次滑动目标本身（待办 .zb-panel / 日历网格 .zb-cal / 日历详情 .zb-cal-detail），
-  // 只点亮可滑动那一段的侧边沿，而非整块面板根容器（v1.2.51 由 .zb-root 收窄到滑动区）。
-  private setEdgeFlash(el: HTMLElement, side: "l" | "r" | null) {
-    el.toggleClass("zb-flash-l", side === "l");
-    el.toggleClass("zb-flash-r", side === "r");
+  // 拖拽幅度一越过翻页阈值，整块面板对应侧即点亮柔和泛光（左滑亮左侧、右滑亮右侧），回落熄灭——用户不必猜"滑到哪算到位"。
+  // 双通道（v1.2.54）：①滑到位——侧向泛光加在整块面板根容器 .zb-root（contentEl），非仅滑动区；
+  // ②滑动过程中——上下柔和发散光晕加在本次滑动目标本身（待办 .zb-panel / 日历网格 .zb-cal / 日历详情 .zb-cal-detail），
+  // 用它框出"是哪块区域在滑动"。dragging 为真即全程亮上下淡晕，side 非空才亮整块侧向泛光。
+  private setEdgeFlash(el: HTMLElement, side: "l" | "r" | null, dragging: boolean) {
+    el.toggleClass("zb-drag-vert", dragging);
+    this.contentEl.toggleClass("zb-flash-l", side === "l");
+    this.contentEl.toggleClass("zb-flash-r", side === "r");
   }
   // 横滑监听每个元素只保留一份：待办页把监听绑在复用的 panelEl 上，renderPanel 的 empty() 只清子节点、
   // 不清 panelEl 自身的监听，若不去重就会随刷新次数累积，导致一次滑动触发多次 navDay、弹出多个边界提示框。
@@ -813,7 +815,7 @@ export class XingzhiView extends ItemView {
     const start: EventListener = (ev) => {
       const e = ev as TouchEvent;
       this.boundaryNotice?.noticeEl.remove(); this.boundaryNotice = undefined; // 松手后的边界提示不应残留到本次滑动过程中
-      this.setEdgeFlash(el, null);
+      this.setEdgeFlash(el, null, false);
       if (e.touches.length !== 1 || skip(e.target)) { dec = 2; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; dec = 0;
     };
@@ -828,18 +830,18 @@ export class XingzhiView extends ItemView {
       e.stopPropagation();
       el.setCssStyles({ transform: `translateX(${dx * 0.35}px)` });
       const th = Math.max(48, el.clientWidth / 5);
-      this.setEdgeFlash(el, dx <= -th ? "l" : dx >= th ? "r" : null);
+      this.setEdgeFlash(el, dx <= -th ? "l" : dx >= th ? "r" : null, true);
     };
     const end: EventListener = (ev) => {
       const e = ev as TouchEvent;
       const moved = dec === 1 && e.changedTouches[0] ? e.changedTouches[0].clientX - sx : 0;
       dec = 0;
       el.setCssStyles({ transform: "" });
-      this.setEdgeFlash(el, null);
+      this.setEdgeFlash(el, null, false);
       if (Math.abs(moved) < Math.max(48, el.clientWidth / 5)) return;
       onSwipe(moved > 0 ? -1 : 1); // 左滑（moved<0）=下一（+1），右滑=上一（-1）；三处调用统一以此为准
     };
-    const cancel: EventListener = () => { dec = 0; el.setCssStyles({ transform: "" }); this.setEdgeFlash(el, null); };
+    const cancel: EventListener = () => { dec = 0; el.setCssStyles({ transform: "" }); this.setEdgeFlash(el, null, false); };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("touchend", end);
