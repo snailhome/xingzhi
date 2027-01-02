@@ -286,8 +286,8 @@
 .is-mobile .zb-tip { flex: none; }
 
 /* —— 面板左下角 "?" 技巧入口（v1.2.31）：点击弹技巧一览 —— */
-.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid var(--interactive-accent); color: var(--interactive-accent); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.zb-help:hover { background: var(--interactive-accent); color: var(--text-on-accent); border-color: var(--interactive-accent); }
+.zb-help { position: absolute; left: 12px; bottom: 10px; z-index: 8; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--background-secondary); border: 1px solid transparent; color: var(--interactive-accent); cursor: pointer; box-shadow: var(--shadow-s, 0 2px 8px rgba(0,0,0,.25)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.zb-help:hover { background: var(--interactive-accent); color: var(--text-on-accent); }
 .zb-help .zb-i { width: 15px; height: 15px; }
 /* 移动端：absolute 在滚动容器里会沉到内容末尾，改 flex 末项 + sticky bottom——滚动中常驻左下不消失 */
 .is-mobile .zb-help { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-self: flex-start; margin-top: auto; flex: none; }
