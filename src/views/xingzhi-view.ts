@@ -786,8 +786,6 @@ export class XingzhiView extends ItemView {
     const bar = host.createDiv({ cls: "zb-bar" });
     this.dateNav(bar, (d) => this.navDay(d));
     const tasks = this.plugin.index.tasksByDate(this.selectedDate);
-    // 列表前的应景谚语（v1.2.66 立，v1.2.68 移至列表前）：放在可横滑列表框之外，不与滑动区混淆
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
     // 移动端横滑翻日记收进带边框的列表区（v1.2.62，框即滑动范围）：左滑=下一篇、右滑=上一篇「带未完成任务的日记」
     // （只有已完成的自动跳过，尽头自会 Notice）；起点落在任务行上时不介入，让位给任务行左滑操作
     const box = host.createDiv({ cls: "zb-listbox" });
@@ -798,6 +796,8 @@ export class XingzhiView extends ItemView {
     const stat = box.createDiv({ cls: "zb-sub" });
     const openN = tasks.filter((t) => !t.checked).length;
     stat.setText(`未完成 ${openN} · 已完成 ${tasks.length - openN}`);
+    // 列表项正上方的应景谚语（v1.2.69 按用户截图定位）：统计行与首张卡片之间，框内
+    box.createDiv({ cls: "zb-quote-line", text: dailyQuote("today", this.selectedDate) });
     this.renderTaskList(box, tasks, EMPTY_TODAY_TEXT, DONE_STATE_TEXT);
   }
 
@@ -1028,12 +1028,6 @@ export class XingzhiView extends ItemView {
     }
 
     const sec = host.createDiv({ cls: "zb-cal-detail" });
-    const dayTasks = byDate.get(this.selectedDate) || [];
-    // 列表前的应景谚语（v1.2.67 第4处，v1.2.68 移至列表前并按完成度分池）：
-    // 全部完成用 full 池（收束告捷，含"止于此，亦是分寸"），尚有未完用 part 池（留口待续），无任务不显示
-    if (dayTasks.length) {
-      host.createDiv({ cls: "zb-quote-line", text: dailyQuote(dayTasks.every((t) => t.checked) ? "full" : "part", this.selectedDate) });
-    }
     // 日历页下方任务列表区同样套边框（v1.2.62，框即滑动范围）横滑翻页，但凡是「带任务的日记」都可跳
     // （含全部完成的日子，便于复盘）；起点在任务卡片上不介入，与上方网格的周/月翻页互不干扰
     const box = sec.createDiv({ cls: "zb-listbox" });
@@ -1042,6 +1036,12 @@ export class XingzhiView extends ItemView {
       this.keepRightDrawer();
     });
     box.createDiv({ cls: "zb-sub", text: this.selectedDate + " 的任务" });
+    // 列表项正上方的应景谚语（v1.2.69 按用户截图定位到框内、标题行之下）：
+    // 全部完成用 full 池（收束告捷，含"止于此，亦是分寸"），尚有未完用 part 池（留口待续），无任务不显示
+    const dayTasks = byDate.get(this.selectedDate) || [];
+    if (dayTasks.length) {
+      box.createDiv({ cls: "zb-quote-line", text: dailyQuote(dayTasks.every((t) => t.checked) ? "full" : "part", this.selectedDate) });
+    }
     const emptyText = this.selectedDate === todayStr ? EMPTY_TODAY_TEXT : "这一天暂无任务";
     this.renderTaskList(box, dayTasks, emptyText, DONE_STATE_TEXT);
   }
@@ -1081,9 +1081,9 @@ export class XingzhiView extends ItemView {
       (t) => t.date && (!this.statsFrom || t.date >= this.statsFrom) && (!this.statsTo || t.date <= this.statsTo),
     );
 
-    // 标签统计前的应景谚语（v1.2.67 第5处，v1.2.68 移至此处）：盘点/积累语境 stats 池，随当天
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("stats", fmtDate(new Date())) });
     host.createDiv({ cls: "zb-sub zb-sub-gap", text: "标签统计（" + (this.statsFrom || "起·不限") + " ~ " + (this.statsTo || "止·不限") + "）" });
+    // 标签列表项正上方的应景谚语（v1.2.69）：标题与标签卡片之间，stats 池随当天
+    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("stats", fmtDate(new Date())) });
     const tags = countTags(inRange);
     const tagBox = host.createDiv({ cls: "zb-tagbox" });
     if (!tags.length) tagBox.createDiv({ cls: "zb-empty", text: "区间内暂无标签" });
@@ -1209,8 +1209,6 @@ export class XingzhiView extends ItemView {
       if (!allSel) for (const t of shown) this.doneSel.add(XingzhiView.selKey(t));
       this.renderPanel();
     });
-    // 列表前的应景谚语（v1.2.66 立，v1.2.68 移至列表前）：done 池随当天，只建一次不随筛选重建
-    host.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", fmtDate(new Date())) });
     const list = host.createDiv({ cls: "zb-donelist" });
     const run = () => {
       this.doneFrom = from.value;
@@ -1227,6 +1225,8 @@ export class XingzhiView extends ItemView {
         cls: "zb-sub",
         text: `筛选：${this.doneFrom || "起·不限"} ~ ${this.doneTo || "止·不限"} · ${this.doneTag ? "#" + this.doneTag : "全部标签"} · 全库已完成 ${this.plugin.index.allTasks().filter((x) => x.checked).length} 条 · 命中 ${tasks.length} 条`,
       });
+      // 列表项正上方的应景谚语（v1.2.69 按用户截图定位）：筛选行与首批卡片之间，done 池随当天
+      list.createDiv({ cls: "zb-quote-line", text: dailyQuote("done", fmtDate(new Date())) });
       tasks.sort((a, b) => (a.date === b.date ? a.lineNo - b.lineNo : a.date < b.date ? 1 : -1));
       shown = tasks;
       if (!tasks.length) list.createDiv({ cls: "zb-empty", text: "当前筛选条件下没有已完成任务" });
